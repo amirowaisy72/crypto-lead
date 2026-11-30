@@ -170,6 +170,86 @@ function normalisePhone(raw) {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+/* ------------------------------------------- application fingerprint */
+/** Client IP: first x-forwarded-for entry, else the socket address. */
+function clientIp(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  let ip = xff || (req.socket && req.socket.remoteAddress) || '';
+  if (ip.startsWith('::ffff:')) ip = ip.slice('::ffff:'.length);
+  return ip;
+}
+
+function isPrivateIp(ip) {
+  if (!ip) return true;
+  if (ip === '::1' || ip === 'localhost') return true;
+  if (ip.startsWith('127.') || ip.startsWith('10.') || ip.startsWith('192.168.')) return true;
+  const m = ip.match(/^172\.(\d+)\./);
+  return Boolean(m && Number(m[1]) >= 16 && Number(m[1]) <= 31);
+}
+
+/** Friendly device string from a User-Agent header (hand-written, no libs). */
+function parseDevice(ua) {
+  const s = String(ua || '');
+  if (!s) return 'Unknown device';
+  let browser = '';
+  if (/SamsungBrowser\//.test(s)) browser = 'Samsung Internet';
+  else if (/Edg(A|iOS)?\//.test(s)) browser = 'Edge';
+  else if (/OPR\/|Opera/.test(s)) browser = 'Opera';
+  else if (/Firefox\/|FxiOS\//.test(s)) browser = 'Firefox';
+  else if (/Chrome\/|CriOS\//.test(s)) browser = 'Chrome';
+  else if (/Safari\//.test(s)) browser = 'Safari';
+  let device = '';
+  if (/iPhone/.test(s)) device = 'iPhone';
+  else if (/iPad/.test(s)) device = 'iPad';
+  else if (/Android/.test(s)) device = /Mobile/.test(s) ? 'Android phone' : 'Android tablet';
+  else if (/Windows/.test(s)) device = 'Windows PC';
+  else if (/Macintosh|Mac OS X/.test(s)) device = 'Mac';
+  else if (/Linux/.test(s)) device = 'Linux PC';
+  else if (/Tablet/.test(s)) device = 'Tablet';
+  else if (/Mobile/.test(s)) device = 'Mobile';
+  if (device && browser) return device + ' · ' + browser;
+  return device || browser || 'Unknown device';
+}
+
+/* IP geolocation + proxy flag via the free ip-api.com service. Results
+ * are cached per IP for the life of the process, private addresses are
+ * never sent out, and any failure degrades to Unknown / null. The lookup
+ * must never block or fail an application submission. */
+const ipGeoCache = new Map();
+
+async function lookupIpGeo(ip) {
+  if (isPrivateIp(ip)) return { location: 'Local network', vpn: null };
+  if (ipGeoCache.has(ip)) return ipGeoCache.get(ip);
+  let result = { location: 'Unknown', vpn: null };
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const resp = await fetch(
+      'http://ip-api.com/json/' + encodeURIComponent(ip) +
+        '?fields=status,country,regionName,city,proxy,hosting',
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    const data = await resp.json().catch(() => null);
+    if (data && data.status === 'success') {
+      const parts = [data.city, data.regionName, data.country].filter(Boolean);
+      result = {
+        location: parts.length ? parts.join(', ') : 'Unknown',
+        vpn: data.proxy === true,
+      };
+    }
+  } catch {
+    // Timeout or network failure: keep Unknown / null.
+  }
+  ipGeoCache.set(ip, result);
+  return result;
+}
+
+/** Last 10 digits of a phone number, for duplicate comparison. */
+function phoneKey(raw) {
+  return String(raw || '').replace(/\D/g, '').slice(-10);
+}
+
 /* --------------------------------------------------------------- layout */
 const VIEWS = path.join(__dirname, 'views');
 
@@ -548,6 +628,10 @@ async function sendTelegram(config, lead, person) {
   if (lead.interest) lines.push(`<b>Interested in:</b> ${tgEsc(lead.interest)}`);
   if (lead.message) lines.push(`<b>Message:</b> ${tgEsc(lead.message)}`);
   lines.push('', `<b>Assigned to:</b> ${telegramMention(person)}`);
+  if (lead.device) lines.push(`<b>Device:</b> ${tgEsc(lead.device)}`);
+  if (lead.location) lines.push(`<b>Location:</b> ${tgEsc(lead.location)}`);
+  if (lead.ip) lines.push(`<b>IP:</b> ${tgEsc(lead.ip)}`);
+  if (lead.vpn === true) lines.push('<b>VPN:</b> Yes');
 
   try {
     const controller = new AbortController();
@@ -676,6 +760,7 @@ function contactMethods(person, config) {
 
 /* ---------------------------------------------------------------- app */
 const app = express();
+app.set('trust proxy', true);
 app.disable('x-powered-by');
 app.use((req, res, next) => {
   res.set({
@@ -780,8 +865,30 @@ app.post('/api/apply', async (req, res) => {
     return res.status(400).json({ ok: false, error: 'Please select a valid service.' });
   }
 
+  /* Duplicate limits, checked before anything is saved or sent. A
+   * rejected attempt is not stored and does not trigger Telegram. */
+  const ip = clientIp(req);
+  const existingLeads = await store.readAll('leads');
+  if (!isPrivateIp(ip)) {
+    const sameIpCount = existingLeads.filter((l) => l.ip && l.ip === ip).length;
+    if (sameIpCount >= 2) {
+      return res.status(400).json({ ok: false, error: 'Same IP address has already been used to submit this application.' });
+    }
+  }
+  const newPhoneKey = phoneKey(phone);
+  if (newPhoneKey.length === 10 &&
+      existingLeads.some((l) => phoneKey(l.phone) === newPhoneKey)) {
+    return res.status(400).json({ ok: false, error: 'This phone number has already been used to submit an application.' });
+  }
+  const emailKey = email.toLowerCase();
+  if (emailKey &&
+      existingLeads.some((l) => String(l.email || '').trim().toLowerCase() === emailKey)) {
+    return res.status(400).json({ ok: false, error: 'This email address has already been used to submit an application.' });
+  }
+
   const config = await getConfig();
   const person = await assignSalesperson();
+  const geo = await lookupIpGeo(ip);
 
   const lead = {
     id: crypto.randomUUID(),
@@ -801,6 +908,10 @@ app.post('/api/apply', async (req, res) => {
     telegramStatus: 'skipped',
     telegramError: '',
     userAgent: String(req.headers['user-agent'] || '').slice(0, 300),
+    ip,
+    device: parseDevice(req.headers['user-agent']),
+    location: geo.location,
+    vpn: geo.vpn,
   };
 
   // Telegram alert: a failure here must never break the submission.
@@ -836,7 +947,7 @@ function adminShell(title, content, scripts, siteName) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css?v=10">
-<link rel="stylesheet" href="/css/admin.css?v=9">
+<link rel="stylesheet" href="/css/admin.css?v=10">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="admin-body">
@@ -850,7 +961,7 @@ app.get('/admin', async (req, res) => {
   const config = await getConfig();
   if (isAuthed(req)) {
     const content = fs.readFileSync(path.join(VIEWS, 'admin.html'), 'utf8');
-    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=6"></script>', config.siteName));
+    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=7"></script>', config.siteName));
   }
   const error = req.query.error ? '<p class="form-error">Incorrect password. Please try again.</p>' : '';
   const locked = req.query.locked ? '<p class="form-error">Too many failed attempts. Please wait 15 minutes and try again.</p>' : '';

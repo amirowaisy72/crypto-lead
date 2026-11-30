@@ -201,6 +201,20 @@
   });
 
   /* ------------------------------------------------------------ leads */
+  function isLocalIp(ip) {
+    if (!ip) return true;
+    if (ip === '::1' || ip === 'localhost') return true;
+    if (ip.indexOf('127.') === 0 || ip.indexOf('10.') === 0 || ip.indexOf('192.168.') === 0) return true;
+    var m = ip.match(/^172\.(\d+)\./);
+    return Boolean(m && Number(m[1]) >= 16 && Number(m[1]) <= 31);
+  }
+
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '-';
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
   function tgPill(l) {
     var label = l.telegramStatus === 'sent' ? 'Sent' : l.telegramStatus === 'failed' ? 'Failed' : 'Skipped';
     var title = l.telegramError ? ' title="' + esc(l.telegramError) + '"' : '';
@@ -213,15 +227,24 @@
       tbody.innerHTML = '<tr><td colspan="9" class="muted">No leads yet.</td></tr>';
       return;
     }
+    // Count leads per IP so shared addresses stand out immediately.
+    var ipCounts = {};
+    state.leads.forEach(function (x) {
+      if (x.ip && !isLocalIp(x.ip)) ipCounts[x.ip] = (ipCounts[x.ip] || 0) + 1;
+    });
     tbody.innerHTML = '';
     state.leads.forEach(function (l) {
       var assigned = l.assignedName || personName(l.assignedTo) || 'Unassigned';
+      var sharedCount = l.ip && !isLocalIp(l.ip) ? (ipCounts[l.ip] || 0) : 0;
+      var ipBadge = sharedCount >= 2
+        ? ' <span class="pill ip-shared">Same IP ×' + sharedCount + '</span>'
+        : '';
       var tr = document.createElement('tr');
       tr.className = 'lead-row';
       tr.innerHTML =
         '<td><button class="expand-btn" aria-label="Expand lead">▸</button></td>' +
         '<td>' + esc(fmtTime(l.createdAt)) + '</td>' +
-        '<td><b>' + esc(l.fullName) + '</b></td>' +
+        '<td><b>' + esc(l.fullName) + '</b>' + ipBadge + '</td>' +
         '<td>' + esc(l.phone) + '</td>' +
         '<td>' + esc(l.email || '-') + '</td>' +
         '<td>' + esc(l.city || '-') + '</td>' +
@@ -234,6 +257,14 @@
       detail.hidden = true;
       var td = document.createElement('td');
       td.colSpan = 9;
+      var others = sharedCount >= 2
+        ? state.leads.filter(function (x) { return x.id !== l.id && x.ip && x.ip === l.ip; })
+        : [];
+      var sameIpHtml = others.length
+        ? '<div class="same-ip"><b>Also from this IP:</b> ' +
+          others.map(function (o) { return esc(o.fullName) + ' (' + esc(fmtDate(o.createdAt)) + ')'; }).join(', ') +
+          '</div>'
+        : '';
       td.innerHTML =
         '<dl class="detail-grid">' +
         '<div><dt>Experience</dt><dd>' + esc(l.experience || '-') + '</dd></div>' +
@@ -242,7 +273,12 @@
         '<div><dt>Message from lead</dt><dd>' + esc(l.message || '-') + '</dd></div>' +
         '<div><dt>Submitted</dt><dd>' + esc(new Date(l.createdAt).toLocaleString('en-GB')) + '</dd></div>' +
         '<div><dt>Phone as entered</dt><dd>' + esc(l.phoneAsEntered || l.phone) + '</dd></div>' +
+        '<div><dt>Device</dt><dd>' + esc(l.device || '-') + '</dd></div>' +
+        '<div><dt>Location</dt><dd>' + esc(l.location || '-') + '</dd></div>' +
+        '<div><dt>IP address</dt><dd>' + esc(l.ip || '-') + '</dd></div>' +
+        '<div><dt>VPN</dt><dd>' + (l.vpn === true ? 'Yes' : l.vpn === false ? 'No' : 'Unknown') + '</dd></div>' +
         '</dl>' +
+        sameIpHtml +
         '<div class="note-box">' +
         '<label class="small muted">Private note (only visible in this admin panel)</label>' +
         '<textarea rows="3" placeholder="e.g. Called, interested, will deposit next week. Follow up Monday."></textarea>' +
