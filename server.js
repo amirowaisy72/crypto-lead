@@ -212,7 +212,8 @@ function layout({ title, description, active, content, siteName, bodyClass = '' 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=5">
+<script>(function(){var t='dark';try{t=localStorage.getItem('stockedge-theme')||'dark';}catch(e){}if(t!=='light'){t='dark';}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('reveal-on');})();</script>
+<link rel="stylesheet" href="/css/style.css?v=6">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="${bodyClass}">
@@ -233,6 +234,10 @@ ${tickerStrip()}
       ${navLink('/contact', 'Contact', active)}
       <a class="nav-cta" href="/apply">Apply Now</a>
     </nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme">
+      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+    </button>
   </div>
 </header>
 <main>
@@ -278,7 +283,7 @@ ${content}
   </div>
 </footer>
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/main.js?v=3"></script>
+<script src="/js/main.js?v=4"></script>
 </body>
 </html>`;
 }
@@ -768,7 +773,7 @@ function adminShell(title, content, scripts, siteName) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=5">
+<link rel="stylesheet" href="/css/style.css?v=6">
 <link rel="stylesheet" href="/css/admin.css?v=5">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>

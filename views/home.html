@@ -1,6 +1,6 @@
 <section class="hero">
   <div class="container hero-grid">
-    <div class="hero-copy">
+    <div class="hero-copy reveal">
       <p class="eyebrow">NSE · BSE · India</p>
       <h1>Grow your money in the <span class="grad">stock market</span>, with a guide beside you.</h1>
       <p class="hero-sub">Open your trading account, get research-backed stock picks and a dedicated representative who actually picks up the phone. Start with any amount, even ₹10,000.</p>
@@ -14,7 +14,7 @@
         <div><b>&lt; 1 day</b><span>Account activation</span></div>
       </div>
     </div>
-    <div class="hero-card">
+    <div class="hero-card reveal">
       <div class="chart-card live-card loading" id="btcCard">
         <div class="chart-head">
           <div><span class="chart-sym">Bitcoin</span><span class="chart-name">BTC / USDT</span></div>
@@ -38,9 +38,9 @@
 
 <section class="section">
   <div class="container">
-    <p class="eyebrow center">Why investors choose us</p>
-    <h2 class="section-title">Everything you need to start, nothing you don't</h2>
-    <div class="cards-3">
+    <p class="eyebrow center reveal">Why investors choose us</p>
+    <h2 class="section-title reveal">Everything you need to start, nothing you don't</h2>
+    <div class="cards-3 reveal">
       <article class="feature-card">
         <div class="feature-icon">📈</div>
         <h3>Research, not rumours</h3>
@@ -62,25 +62,173 @@
 
 <section class="section section-alt">
   <div class="container">
-    <p class="eyebrow center">How it works</p>
-    <h2 class="section-title">From application to your first stock in 3 steps</h2>
+    <p class="eyebrow center reveal">How it works</p>
+    <h2 class="section-title reveal">From application to your first stock in 3 steps</h2>
     <div class="steps-3">
-      <div class="how-step"><span class="how-num">1</span><h3>Apply online</h3><p>Fill the 1-minute form. Tell us your budget and experience level (beginner is perfectly fine).</p></div>
-      <div class="how-step"><span class="how-num">2</span><h3>Talk to your representative</h3><p>Your assigned representative calls you, understands your goals and explains the account opening.</p></div>
-      <div class="how-step"><span class="how-num">3</span><h3>Start investing</h3><p>Your account is activated, you fund it yourself, and you buy your first shares with guidance.</p></div>
+      <div class="how-step reveal"><span class="how-num">1</span><h3>Apply in two minutes</h3><p>Fill the short application form and tell us your budget and goals. Beginner is perfectly fine.</p></div>
+      <div class="how-step reveal"><span class="how-num">2</span><h3>Meet your representative</h3><p>A real person is assigned to you. They call you, understand your goals and explain everything clearly.</p></div>
+      <div class="how-step reveal"><span class="how-num">3</span><h3>Start investing with research</h3><p>Your account is opened in your own name with a licensed broker. You fund it yourself and invest with research backed guidance.</p></div>
     </div>
-    <p class="center"><a class="btn btn-green btn-big" href="/apply">Start step 1 now</a></p>
+    <p class="center reveal"><a class="btn btn-green btn-big" href="/apply">Start step 1 now</a></p>
   </div>
 </section>
 
 <section class="section">
   <div class="container">
-    <div class="cta-banner">
+    <p class="eyebrow center reveal">Live prices</p>
+    <h2 class="section-title reveal">Live market snapshot</h2>
+    <div class="coin-grid" id="coinGrid">
+      <article class="coin-card reveal" data-coin="BTCUSDT">
+        <div class="coin-head"><span class="coin-name">Bitcoin</span><span class="coin-sym">BTC / USDT</span></div>
+        <span class="coin-price"></span>
+        <span class="coin-change"></span>
+      </article>
+      <article class="coin-card reveal" data-coin="ETHUSDT">
+        <div class="coin-head"><span class="coin-name">Ethereum</span><span class="coin-sym">ETH / USDT</span></div>
+        <span class="coin-price"></span>
+        <span class="coin-change"></span>
+      </article>
+      <article class="coin-card reveal" data-coin="BNBUSDT">
+        <div class="coin-head"><span class="coin-name">BNB</span><span class="coin-sym">BNB / USDT</span></div>
+        <span class="coin-price"></span>
+        <span class="coin-change"></span>
+      </article>
+      <article class="coin-card reveal" data-coin="SOLUSDT">
+        <div class="coin-head"><span class="coin-name">Solana</span><span class="coin-sym">SOL / USDT</span></div>
+        <span class="coin-price"></span>
+        <span class="coin-change"></span>
+      </article>
+    </div>
+    <p class="coin-status" id="coinStatus">Loading live data...</p>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <p class="eyebrow center reveal">What you get</p>
+    <h2 class="section-title reveal">Support at every step of your journey</h2>
+    <div class="cards-3 reveal">
+      <article class="feature-card">
+        <div class="feature-icon">🧾</div>
+        <h3>Demat account guidance</h3>
+        <p>Step by step help to open your demat and trading account with a licensed broker, in your own name.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Research backed stock ideas</h3>
+        <p>Stock ideas backed by analyst research on earnings, dividends and valuations, explained in plain words.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon">🤝</div>
+        <h3>A dedicated representative</h3>
+        <p>One real person who knows your goals, assigned to you from day one. No call centres, no bots.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <h3>Portfolio reviews</h3>
+        <p>Regular reviews of your holdings with your representative, so you always know where you stand.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon">🎓</div>
+        <h3>Beginner friendly learning</h3>
+        <p>New to the market? Learn the basics at your own pace with simple explanations and no jargon.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon">💬</div>
+        <h3>Support on WhatsApp and Telegram</h3>
+        <p>Questions between reviews? Reach your representative quickly on WhatsApp or Telegram.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <p class="eyebrow center reveal">Plan your investing</p>
+    <h2 class="section-title reveal">SIP calculator</h2>
+    <div class="calc-card reveal" id="sipCalc">
+      <div class="calc-grid">
+        <div class="calc-controls">
+          <div class="calc-field">
+            <div class="calc-field-head">
+              <label for="sipMonthlyNum">Monthly investment</label>
+              <span class="calc-num"><i>₹</i><input type="number" id="sipMonthlyNum" min="500" max="100000" step="500" value="10000"></span>
+            </div>
+            <input type="range" id="sipMonthly" min="500" max="100000" step="500" value="10000" aria-label="Monthly investment in rupees">
+          </div>
+          <div class="calc-field">
+            <div class="calc-field-head">
+              <label for="sipYearsNum">Time period</label>
+              <span class="calc-num"><input type="number" id="sipYearsNum" min="1" max="30" step="1" value="10"><i>yrs</i></span>
+            </div>
+            <input type="range" id="sipYears" min="1" max="30" step="1" value="10" aria-label="Time period in years">
+          </div>
+          <div class="calc-field">
+            <div class="calc-field-head">
+              <label for="sipReturnNum">Expected yearly return</label>
+              <span class="calc-num"><input type="number" id="sipReturnNum" min="1" max="20" step="0.5" value="12"><i>%</i></span>
+            </div>
+            <input type="range" id="sipReturn" min="1" max="20" step="0.5" value="12" aria-label="Expected yearly return in percent">
+          </div>
+        </div>
+        <div class="calc-results">
+          <div class="calc-stat"><span>Total invested</span><b id="sipInvested">₹12,00,000</b></div>
+          <div class="calc-stat"><span>Estimated gains</span><b id="sipGains">₹11,23,391</b></div>
+          <div class="calc-stat total"><span>Estimated future value</span><b id="sipValue">₹23,23,391</b></div>
+        </div>
+      </div>
+    </div>
+    <p class="calc-note reveal">This is an illustration only. Market returns are not fixed and are never guaranteed.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="cta-banner reveal">
       <div>
         <h2>Not sure where to begin?</h2>
         <p>Most of our clients started as complete beginners. Apply and ask us anything. The first conversation is free and pressure-free.</p>
       </div>
       <a class="btn btn-light btn-big" href="/apply">Apply Now</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <p class="eyebrow center reveal">Common questions</p>
+    <h2 class="section-title reveal">Frequently asked questions</h2>
+    <div class="faq-list">
+      <div class="faq-item reveal">
+        <button class="faq-q" type="button" aria-expanded="false">Is my money safe with you?<span class="faq-chevron"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+        <div class="faq-a"><p>Your money is never held by us. Your account is opened in your own name with a licensed broker, and you deposit and withdraw yourself, so your funds stay under your control at all times.</p></div>
+      </div>
+      <div class="faq-item reveal">
+        <button class="faq-q" type="button" aria-expanded="false">What is the minimum amount to start?<span class="faq-chevron"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+        <div class="faq-a"><p>There is no fixed minimum from our side. You can start with any amount, even ₹10,000, and increase it whenever you are ready.</p></div>
+      </div>
+      <div class="faq-item reveal">
+        <button class="faq-q" type="button" aria-expanded="false">How soon will a representative contact me?<span class="faq-chevron"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+        <div class="faq-a"><p>Very soon after you apply. And you do not have to wait for the call: on the success screen you can contact your assigned representative right away on WhatsApp or Telegram.</p></div>
+      </div>
+      <div class="faq-item reveal">
+        <button class="faq-q" type="button" aria-expanded="false">Do I need experience to start?<span class="faq-chevron"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+        <div class="faq-a"><p>No. Most people who join us are complete beginners. Your representative explains everything in simple words before you invest anything.</p></div>
+      </div>
+      <div class="faq-item reveal">
+        <button class="faq-q" type="button" aria-expanded="false">What does this service cost?<span class="faq-chevron"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+        <div class="faq-a"><p>Applying is completely free. If any charges apply later, your representative explains them clearly and upfront before anything starts. No surprises, ever.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="final-cta reveal">
+      <h2>Ready to start?</h2>
+      <p>Apply in two minutes and meet the representative who will guide your first investment.</p>
+      <a class="btn btn-green btn-big" href="/apply">Apply Now</a>
     </div>
   </div>
 </section>
