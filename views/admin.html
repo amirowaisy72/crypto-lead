@@ -126,26 +126,26 @@
     <!-- ========================== CONFIGURATIONS ========================= -->
     <section class="admin-page" data-page="config">
       <h1>Configurations</h1>
-      <div class="panel">
-        <form id="configForm" class="admin-form">
+      <form id="configForm" class="admin-form">
+        <div class="panel">
           <h2>General</h2>
-          <div class="form-grid">
-            <div class="field"><label for="c_siteName">Website name</label><input id="c_siteName" placeholder="StockEdge"></div>
-            <div class="field">
-              <label>Apply form style</label>
-              <div class="radio-row">
-                <label class="radio-card"><input type="radio" name="c_formStyle" value="single"> <span><b>Single page</b><em>Whole form on one page</em></span></label>
-                <label class="radio-card"><input type="radio" name="c_formStyle" value="steps"> <span><b>Step by step</b><em>Wizard with steps 1-2-3</em></span></label>
-              </div>
+          <div class="field field-narrow"><label for="c_siteName">Website name</label><input id="c_siteName" placeholder="StockEdge"></div>
+          <div class="field config-gap">
+            <label>Apply form style</label>
+            <div class="radio-row">
+              <label class="radio-card"><input type="radio" name="c_formStyle" value="single"> <span><b>Single page</b><em>Whole form on one page</em></span></label>
+              <label class="radio-card"><input type="radio" name="c_formStyle" value="steps"> <span><b>Step by step</b><em>Wizard with steps 1-2-3</em></span></label>
             </div>
           </div>
+        </div>
 
+        <div class="panel">
           <h2>WhatsApp chat button</h2>
-          <div class="form-grid">
-            <div class="field"><label for="c_waNumber">WhatsApp chat number</label><input id="c_waNumber" placeholder="98XXXXXXXX" autocomplete="off"></div>
-          </div>
-          <p class="muted small">Shown as a floating chat button on the website only when a number is saved here. Leave it empty to hide the button.</p>
+          <div class="field field-narrow"><label for="c_waNumber">WhatsApp chat number</label><input id="c_waNumber" placeholder="98XXXXXXXX" autocomplete="off"></div>
+          <p class="muted small config-note">Shown as a floating chat button on the website only when a number is saved here. Leave it empty to hide the button.</p>
+        </div>
 
+        <div class="panel">
           <h2>Telegram lead alerts</h2>
           <label class="check-row"><input type="checkbox" id="c_tgEnabled"> Send every new lead to a Telegram group</label>
           <div class="form-grid">
@@ -157,8 +157,8 @@
             <button type="submit" class="btn btn-green">Save configurations</button>
             <span class="saved-note" id="configSaved" hidden>✓ Saved</span>
           </div>
-        </form>
-      </div>
+        </div>
+      </form>
 
       <div class="panel guideline">
         <h2>📖 Guideline: connecting your Telegram group (5 minutes)</h2>
