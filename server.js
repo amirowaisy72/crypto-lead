@@ -52,31 +52,47 @@ async function getConfig() {
 }
 
 /* ------------------------------------------------------- session secret */
-function sessionSecret() {
-  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
-  // Local fallback only: persist a generated secret next to the data files.
-  // On Vercel the filesystem is read-only/ephemeral, so SESSION_SECRET must
-  // be set as an environment variable there (see README).
+/* The signing secret resolves in this order: the SESSION_SECRET env var,
+ * a secret saved in the shared store (meta.sessionSecret, which works on
+ * Vercel once the database is connected), then a file next to the local
+ * data files. When none exists, one is generated and saved to the store
+ * and the local file, best effort. Auth flows await sessionSecretReady so
+ * the resolved secret is always the shared one. */
+let sessionSecretValue = process.env.SESSION_SECRET || null;
+const PROCESS_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
+
+async function initSessionSecret() {
+  if (sessionSecretValue) return;
+  try {
+    const meta = await store.get('meta', {});
+    if (meta && typeof meta.sessionSecret === 'string' && meta.sessionSecret) {
+      sessionSecretValue = meta.sessionSecret;
+      return;
+    }
+  } catch { /* store not ready: fall through */ }
   const file = path.join(store.DATA_DIR, '.session-secret');
   try {
-    return fs.readFileSync(file, 'utf8').trim();
-  } catch {
-    const secret = crypto.randomBytes(32).toString('hex');
-    try {
-      fs.writeFileSync(file, secret, { mode: 0o600 });
-    } catch {
-      console.warn('Warning: SESSION_SECRET is not set and the data directory is not writable, so this process is using an ephemeral session secret. Set SESSION_SECRET in the environment.');
-    }
-    return secret;
-  }
+    const fromFile = fs.readFileSync(file, 'utf8').trim();
+    if (fromFile) sessionSecretValue = fromFile;
+  } catch { /* no file yet: generate below */ }
+  if (!sessionSecretValue) sessionSecretValue = crypto.randomBytes(32).toString('hex');
+  try { fs.writeFileSync(file, sessionSecretValue, { mode: 0o600 }); } catch { /* read-only fs */ }
+  try {
+    const meta = await store.get('meta', {});
+    if (!meta.sessionSecret) await store.set('meta', { ...meta, sessionSecret: sessionSecretValue });
+  } catch { /* store unavailable: this process keeps its secret */ }
 }
-const SESSION_SECRET = sessionSecret();
+const sessionSecretReady = initSessionSecret();
+
+function currentSecret() {
+  return sessionSecretValue || PROCESS_FALLBACK_SECRET;
+}
 const SESSION_COOKIE = 'sel_admin';
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
 
 function signSession() {
   const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_TTL_MS })).toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  const sig = crypto.createHmac('sha256', currentSecret()).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
@@ -84,7 +100,7 @@ function validSession(token) {
   if (!token || typeof token !== 'string') return false;
   const [payload, sig] = token.split('.');
   if (!payload || !sig) return false;
-  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  const expected = crypto.createHmac('sha256', currentSecret()).update(payload).digest('base64url');
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
@@ -108,8 +124,11 @@ function isAuthed(req) {
   return validSession(parseCookies(req)[SESSION_COOKIE]);
 }
 
-function requireAuth(req, res, next) {
-  if (isAuthed(req)) return next();
+async function requireAuth(req, res, next) {
+  try {
+    await sessionSecretReady;
+    if (isAuthed(req)) return next();
+  } catch { /* fall through to the 401 below */ }
   return res.status(401).json({ ok: false, error: 'Not signed in.' });
 }
 
@@ -950,6 +969,7 @@ ${scripts}
 
 app.get('/admin', async (req, res) => {
   const config = await getConfig();
+  await sessionSecretReady;
   if (isAuthed(req)) {
     const content = fs.readFileSync(path.join(VIEWS, 'admin.html'), 'utf8');
     return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=8"></script>', config.siteName));
@@ -963,9 +983,10 @@ app.get('/admin', async (req, res) => {
   return res.type('html').send(adminShell('Admin Sign In', content, '', config.siteName));
 });
 
-app.post('/admin/login', (req, res) => {
+app.post('/admin/login', async (req, res) => {
   const ip = req.ip || 'unknown';
   if (loginLocked(ip)) return res.redirect('/admin?locked=1');
+  await sessionSecretReady;
   if (passwordMatches(req.body && req.body.password)) {
     loginAttempts.delete(ip);
     res.setHeader('Set-Cookie',
