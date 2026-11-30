@@ -105,10 +105,8 @@
     successBox.hidden = false;
     if (data.contact && data.contact.methods && data.contact.methods.length) {
       var wrap = document.getElementById('contactNow');
-      var nameEl = document.getElementById('contactNowName');
       var btns = document.getElementById('contactBtns');
       wrap.hidden = false;
-      nameEl.textContent = 'Your representative: ' + data.contact.name;
       btns.innerHTML = '';
       data.contact.methods.forEach(function (m) {
         var a = document.createElement('a');

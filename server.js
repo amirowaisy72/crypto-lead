@@ -555,7 +555,6 @@ function applyPageHtml(style, siteName) {
         <p class="success-msg" data-i18n="apply.success.msg">You have successfully applied! One of our representatives will contact you very soon.</p>
         <div id="contactNow" hidden>
           <p class="contact-now-title" data-i18n="apply.success.contactTitle">Want to contact one of our representatives right now?</p>
-          <p class="contact-now-name" id="contactNowName"></p>
           <div class="contact-btns" id="contactBtns"></div>
         </div>
         <a class="btn btn-ghost" href="/" data-i18n="apply.success.backHome">Back to home</a>
@@ -569,7 +568,7 @@ function applyPageHtml(style, siteName) {
   </div>
 </section>
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/apply.js?v=5"></script>`;
+<script src="/js/apply.js?v=6"></script>`;
 }
 
 /* ---------------------------------------------------- round-robin pick */
@@ -733,29 +732,10 @@ function contactMethods(person, config) {
     }
     if (methods.length) return { name: person.name, methods };
   }
-  // Fallback: legacy fixed fields saved before contact method lists existed.
-  const methods = [];
-  const greeting = encodeURIComponent(
-    `Hi ${person.name}, I just applied on ${config.siteName} and I would like to discuss investing.`
-  );
-  if (person.whatsapp) {
-    let digits = String(person.whatsapp).replace(/\D/g, '');
-    if (/^[6-9]\d{9}$/.test(digits)) digits = '91' + digits;          // bare Indian mobile → add country code
-    else if (/^0[6-9]\d{9}$/.test(digits)) digits = '91' + digits.slice(1);
-    if (digits) methods.push({ type: 'whatsapp', label: 'WhatsApp - message now', url: `https://wa.me/${digits}?text=${greeting}` });
-  }
-  if (person.telegramUsername) {
-    const username = String(person.telegramUsername).replace(/^@/, '').trim();
-    if (username) methods.push({ type: 'telegram', label: 'Telegram - message now', url: `https://t.me/${username}` });
-  }
-  if (person.phone) {
-    methods.push({ type: 'call', label: `Call ${person.phone}`, url: `tel:${String(person.phone).replace(/[\s\-()]/g, '')}` });
-  }
-  if (person.email) {
-    methods.push({ type: 'email', label: 'Email', url: `mailto:${person.email}` });
-  }
-  if (!methods.length) return null;
-  return { name: person.name, methods };
+  // No contact methods means no buttons for the applicant. The Telegram
+  // username and the other internal fields are for team mentions only and
+  // are never turned into applicant-facing contact options.
+  return null;
 }
 
 /* ---------------------------------------------------------------- app */
