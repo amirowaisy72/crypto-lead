@@ -859,11 +859,10 @@ app.post('/api/apply', async (req, res) => {
   const ip = clientIp(req);
   const existingLeads = await store.readAll('leads');
   if (!isPrivateIp(ip)) {
-    // Persistent per-IP submission counter (kept in meta, next to the
-    // round-robin pointer). Deleting leads never reopens a slot.
-    const metaNow = await store.get('meta', { rrPointer: 0 });
-    const ipCounts = (metaNow && typeof metaNow.ipCounts === 'object' && metaNow.ipCounts) || {};
-    if ((ipCounts[ip] || 0) >= 2) {
+    // At most 2 applications from one IP in the system at any time.
+    // Deleting a lead in the admin frees its slot again.
+    const sameIpCount = existingLeads.filter((l) => l.ip && l.ip === ip).length;
+    if (sameIpCount >= 2) {
       return res.status(400).json({ ok: false, error: "It seems like you've already submitted an application." });
     }
   }
@@ -917,14 +916,6 @@ app.post('/api/apply', async (req, res) => {
   }
 
   await store.append('leads', lead);
-
-  // The application succeeded: count it against the IP's lifetime total.
-  if (!isPrivateIp(ip)) {
-    const metaNow = await store.get('meta', { rrPointer: 0 });
-    const ipCounts = { ...((metaNow && metaNow.ipCounts) || {}) };
-    ipCounts[ip] = (ipCounts[ip] || 0) + 1;
-    await store.set('meta', { ...metaNow, ipCounts });
-  }
 
   return res.json({
     ok: true,
