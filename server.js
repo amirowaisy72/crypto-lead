@@ -780,6 +780,18 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: '32kb' }));
 app.use(express.urlencoded({ extended: false, limit: '32kb' }));
+/* Images kept as base64 in lib/image-data.js (the git host rejects binary
+ * uploads, so these PNGs cannot travel as files). Served before static. */
+const IMAGE_DATA = require('./lib/image-data');
+for (const [imgName, imgB64] of Object.entries(IMAGE_DATA)) {
+  const imgBuf = Buffer.from(imgB64, 'base64');
+  app.get('/img/' + imgName, (req, res) => {
+    res.type('image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(imgBuf);
+  });
+}
+
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 
 /* --------------------------------------------------------- public pages */
