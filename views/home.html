@@ -105,6 +105,209 @@
 
 <section class="section section-alt">
   <div class="container">
+    <p class="eyebrow center reveal">Live chart</p>
+    <h2 class="section-title reveal">Bitcoin live chart</h2>
+    <div class="bigchart-card reveal" id="bigChartCard">
+      <div class="bigchart-head">
+        <div>
+          <span class="chart-sym">Bitcoin</span>
+          <span class="chart-name">BTC / USDT · Binance</span>
+        </div>
+        <div class="bigchart-meta">
+          <span class="bigchart-price" id="bigPrice"></span>
+          <span class="bigchart-change" id="bigChange"></span>
+        </div>
+      </div>
+      <div class="range-btns" role="group" aria-label="Chart range">
+        <button type="button" class="range-btn" data-range="1H">1H</button>
+        <button type="button" class="range-btn active" data-range="24H">24H</button>
+        <button type="button" class="range-btn" data-range="7D">7D</button>
+        <button type="button" class="range-btn" data-range="1M">1M</button>
+      </div>
+      <p class="live-status" id="bigStatus">Loading live data...</p>
+      <canvas class="big-chart" id="bigChart"></canvas>
+      <p class="chart-foot">Real prices from Binance, refreshed every 10 seconds. Move your mouse over the chart to inspect any point.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <p class="eyebrow center reveal">Market mood and tools</p>
+    <h2 class="section-title reveal">Know the mood, do the math</h2>
+    <div class="duo-grid">
+      <article class="tool-card reveal" id="fngCard">
+        <div class="tool-head">
+          <h3>Fear and Greed Index</h3>
+          <span class="tool-note">Crypto market mood</span>
+        </div>
+        <div class="gauge-wrap" id="fngGauge" hidden>
+          <svg class="gauge-svg" viewBox="0 0 240 140" role="img" aria-label="Fear and Greed gauge">
+            <defs>
+              <linearGradient id="fngGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ea3943"></stop>
+                <stop offset="28%" stop-color="#f97316"></stop>
+                <stop offset="50%" stop-color="#f0b90b"></stop>
+                <stop offset="74%" stop-color="#a3d635"></stop>
+                <stop offset="100%" stop-color="#16c784"></stop>
+              </linearGradient>
+            </defs>
+            <path class="gauge-track" d="M 32 116 A 88 88 0 0 1 208 116" fill="none" stroke-width="15" stroke-linecap="round"></path>
+            <path id="fngArc" d="M 32 116 A 88 88 0 0 1 208 116" fill="none" stroke="url(#fngGrad)" stroke-width="15" stroke-linecap="round" stroke-dasharray="0 276.5"></path>
+            <line id="fngNeedle" x1="120" y1="116" x2="120" y2="46" stroke-width="2.5" stroke-linecap="round"></line>
+            <circle id="fngMarkerGlow" cx="120" cy="28" r="10" opacity="0.35"></circle>
+            <circle id="fngMarker" cx="120" cy="28" r="5.5" stroke="#ffffff" stroke-width="1.5"></circle>
+            <circle cx="120" cy="116" r="5" class="gauge-hub"></circle>
+            <text x="32" y="134" text-anchor="middle" class="gauge-tick">0</text>
+            <text x="208" y="134" text-anchor="middle" class="gauge-tick">100</text>
+          </svg>
+          <div class="gauge-readout">
+            <div class="gauge-value" id="fngValue"></div>
+            <span class="gauge-label" id="fngLabel"></span>
+          </div>
+          <div class="gauge-scale"><span>Extreme Fear</span><span>Extreme Greed</span></div>
+        </div>
+        <p class="tool-status" id="fngStatus">Loading live data...</p>
+        <p class="tool-foot">Updated daily · Source: alternative.me</p>
+      </article>
+      <article class="tool-card reveal" id="convCard">
+        <div class="tool-head">
+          <h3>Crypto converter</h3>
+          <span class="tool-note">Live rates</span>
+        </div>
+        <div class="conv-row">
+          <div class="field">
+            <label for="convAmount">Amount</label>
+            <input type="number" id="convAmount" value="1" min="0" step="any">
+          </div>
+          <div class="field">
+            <label for="convCoin">Coin</label>
+            <select id="convCoin">
+              <option value="BTCUSDT" selected>Bitcoin (BTC)</option>
+              <option value="ETHUSDT">Ethereum (ETH)</option>
+              <option value="BNBUSDT">BNB (BNB)</option>
+              <option value="SOLUSDT">Solana (SOL)</option>
+              <option value="XRPUSDT">XRP (XRP)</option>
+              <option value="DOGEUSDT">Dogecoin (DOGE)</option>
+            </select>
+          </div>
+        </div>
+        <div class="conv-outs">
+          <div class="conv-out" id="convInrRow"><span>In rupees</span><b id="convOutInr">...</b></div>
+          <div class="conv-out"><span>In dollars</span><b id="convOutUsd">...</b></div>
+        </div>
+        <p class="tool-status" id="convStatus">Loading live data...</p>
+        <p class="tool-foot" id="convRateLine"></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <p class="eyebrow center reveal">Crypto SIP</p>
+    <h2 class="section-title reveal">Bitcoin DCA calculator</h2>
+    <div class="calc-card reveal" id="dcaCalc">
+      <div class="calc-grid">
+        <div class="calc-controls">
+          <div class="calc-field">
+            <div class="calc-field-head">
+              <label for="dcaMonthlyNum">Monthly investment</label>
+              <span class="calc-num"><i>₹</i><input type="number" id="dcaMonthlyNum" min="1000" max="100000" step="500" value="10000"></span>
+            </div>
+            <input type="range" id="dcaMonthly" min="1000" max="100000" step="500" value="10000" aria-label="Monthly investment in rupees">
+          </div>
+          <div class="calc-field">
+            <div class="calc-field-head">
+              <label>Time period</label>
+            </div>
+            <div class="period-pills" id="dcaPeriods">
+              <button type="button" data-years="1">1 year</button>
+              <button type="button" data-years="2">2 years</button>
+              <button type="button" data-years="3" class="active">3 years</button>
+              <button type="button" data-years="5">5 years</button>
+            </div>
+          </div>
+          <p class="tool-status" id="dcaStatus">Loading live data...</p>
+        </div>
+        <div class="calc-results">
+          <div class="calc-stat"><span>Total invested</span><b id="dcaInvested">...</b></div>
+          <div class="calc-stat"><span>Bitcoin accumulated</span><b id="dcaBtc">...</b></div>
+          <div class="calc-stat"><span>Value today</span><b id="dcaValue">...</b></div>
+          <div class="calc-stat total" id="dcaGainBox"><span>Gain or loss</span><b id="dcaGain">...</b></div>
+        </div>
+      </div>
+    </div>
+    <p class="calc-note reveal">Monthly buys use the Bitcoin opening price on the first of each month. Rupees are converted to dollars at today's exchange rate for the whole period. This is an illustration only. Past performance does not guarantee future returns.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <p class="eyebrow center reveal">Trade math and movers</p>
+    <h2 class="section-title reveal">Check a trade, spot the movers</h2>
+    <div class="duo-grid">
+      <article class="tool-card reveal" id="plCard">
+        <div class="tool-head">
+          <h3>Profit and loss calculator</h3>
+          <span class="tool-note">Live sell price</span>
+        </div>
+        <div class="field">
+          <label for="plCoin">Coin</label>
+          <select id="plCoin">
+            <option value="BTCUSDT" selected>Bitcoin (BTC)</option>
+            <option value="ETHUSDT">Ethereum (ETH)</option>
+            <option value="BNBUSDT">BNB (BNB)</option>
+            <option value="SOLUSDT">Solana (SOL)</option>
+            <option value="XRPUSDT">XRP (XRP)</option>
+            <option value="DOGEUSDT">Dogecoin (DOGE)</option>
+          </select>
+        </div>
+        <div class="conv-row">
+          <div class="field">
+            <label for="plBuy">Buy price (₹)</label>
+            <input type="number" id="plBuy" min="0" step="any" placeholder="e.g. 5000000">
+          </div>
+          <div class="field">
+            <label for="plQty">Quantity</label>
+            <input type="number" id="plQty" min="0" step="any" placeholder="e.g. 0.05">
+          </div>
+        </div>
+        <div class="field">
+          <label for="plSell">Sell price (₹)</label>
+          <input type="number" id="plSell" min="0" step="any">
+        </div>
+        <div class="pl-outs">
+          <div class="calc-stat"><span>Total invested</span><b id="plInvested">₹0</b></div>
+          <div class="calc-stat"><span>Value at sell price</span><b id="plValue">₹0</b></div>
+          <div class="calc-stat total" id="plResultBox"><span>Profit or loss</span><b id="plResult">₹0</b></div>
+        </div>
+        <p class="tool-status" id="plStatus">Loading live data...</p>
+      </article>
+      <article class="tool-card reveal" id="moversCard">
+        <div class="tool-head">
+          <h3>Top movers in 24h</h3>
+          <span class="tool-note">USDT pairs · Binance</span>
+        </div>
+        <div class="movers-cols">
+          <div class="movers-col">
+            <h4 class="movers-title up">Top gainers</h4>
+            <ul class="movers-list" id="gainersList"></ul>
+          </div>
+          <div class="movers-col">
+            <h4 class="movers-title down">Top losers</h4>
+            <ul class="movers-list" id="losersList"></ul>
+          </div>
+        </div>
+        <p class="tool-status" id="moversStatus">Loading live data...</p>
+        <p class="tool-foot">Pairs with at least $1 million traded in the last 24 hours. Updates every minute.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
     <p class="eyebrow center reveal">What you get</p>
     <h2 class="section-title reveal">Support at every step of your journey</h2>
     <div class="cards-3 reveal">
@@ -233,3 +436,4 @@
   </div>
 </section>
 <script src="/js/live-chart.js?v=2"></script>
+<script src="/js/big-chart.js?v=1"></script>

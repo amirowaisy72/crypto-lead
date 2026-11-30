@@ -2,24 +2,24 @@
    StockEdge - dark fintech theme
    ============================================================ */
 :root {
-  --bg: #070b12;
-  --bg-2: #0a0f1a;
-  --panel: #0e1626;
-  --panel-2: #111c31;
-  --border: rgba(148, 184, 255, 0.12);
+  --bg: #101a2e;
+  --bg-2: #141f36;
+  --panel: #182540;
+  --panel-2: #1f2d4a;
+  --border: rgba(148, 184, 255, 0.19);
   --text: #e8eef7;
-  --muted: #8b98b8;
+  --muted: #a2b1d1;
   --green: #16c784;
   --green-dark: #0e9f6e;
   --red: #ea3943;
   --gold: #f0b90b;
   --radius: 16px;
-  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-  --surface-deep: #0a1220;
-  --text-soft: #c4cee2;
-  --header-bg: rgba(7, 11, 18, 0.86);
-  --chrome-bg: #05080e;
-  --alt-bg: rgba(148, 184, 255, 0.03);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.36);
+  --surface-deep: #14213c;
+  --text-soft: #cdd8ec;
+  --header-bg: rgba(16, 26, 46, 0.88);
+  --chrome-bg: #0b1424;
+  --alt-bg: rgba(148, 184, 255, 0.055);
   --red-soft: #ff8a92;
   --info: #a9c4ff;
 }
@@ -513,3 +513,126 @@ html.reveal-on .reveal.visible { opacity: 1; transform: none; }
 }
 .final-cta h2 { font-size: clamp(1.6rem, 3.2vw, 2.25rem); margin-bottom: 10px; }
 .final-cta p { color: var(--muted); max-width: 32rem; margin: 0 auto 26px; }
+
+/* ---------------------------------------------------------- crypto tools */
+.duo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
+.duo-grid > .reveal:nth-child(2) { transition-delay: 0.08s; }
+@media (max-width: 900px) {
+  .duo-grid { grid-template-columns: 1fr; }
+}
+.tool-card {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--border); border-radius: 22px; padding: 26px;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.tool-card:hover { transform: translateY(-3px); border-color: rgba(22, 199, 132, 0.35); }
+.tool-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.tool-head h3 { font-size: 1.15rem; }
+.tool-note { color: var(--muted); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.tool-status { color: var(--muted); font-size: 0.88rem; margin-top: 14px; animation: statusPulse 1.4s ease-in-out infinite; }
+.tool-status.error { animation: none; color: var(--red-soft); }
+.tool-foot { color: var(--muted); font-size: 0.8rem; margin-top: 10px; }
+.calc-stat.loss { border-color: rgba(234, 57, 67, 0.45); }
+.calc-stat.loss b { color: var(--red); }
+
+/* fear and greed gauge */
+.gauge-wrap { text-align: center; padding-top: 4px; }
+.gauge-svg { width: 100%; max-width: 320px; height: auto; display: block; margin: 0 auto; }
+.gauge-track { stroke: rgba(148, 184, 255, 0.14); }
+:root[data-theme="light"] .gauge-track { stroke: rgba(13, 42, 84, 0.12); }
+.gauge-hub { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+.gauge-tick { fill: var(--muted); font-size: 9px; font-weight: 600; font-family: 'Inter', sans-serif; }
+.gauge-readout { margin-top: -42px; }
+.gauge-value { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 2.5rem; line-height: 1.05; }
+.gauge-label {
+  display: inline-block; margin-top: 5px; padding: 3px 13px; border-radius: 999px;
+  border: 1px solid; font-weight: 700; font-size: 0.85rem;
+}
+.gauge-scale {
+  display: flex; justify-content: space-between; max-width: 320px; margin: 14px auto 0;
+  color: var(--muted); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* converter */
+.conv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.conv-row .field { margin-bottom: 0; }
+.conv-outs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+.conv-out { background: var(--bg-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.conv-out span { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 600; margin-bottom: 2px; }
+.conv-out b {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.28rem; line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 460px) {
+  .conv-row, .conv-outs { grid-template-columns: 1fr; }
+}
+
+/* profit and loss */
+.pl-outs { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.pl-outs .calc-stat { padding: 13px 18px; }
+.pl-outs .calc-stat b { font-size: 1.2rem; }
+.pl-outs .calc-stat.total b { font-size: 1.4rem; }
+
+/* top movers */
+.movers-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 22px; }
+@media (max-width: 520px) {
+  .movers-cols { grid-template-columns: 1fr; }
+}
+.movers-title { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+.movers-list { list-style: none; }
+.mover-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(148, 184, 255, 0.06); }
+.mover-row:last-child { border-bottom: 0; }
+.mover-rank {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  background: var(--surface-deep); border: 1px solid var(--border);
+  color: var(--muted); font-size: 0.72rem; font-weight: 700; display: grid; place-items: center;
+}
+.mover-sym { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.95rem; }
+.mover-price { margin-left: auto; color: var(--text-soft); font-size: 0.87rem; font-weight: 600; white-space: nowrap; }
+.chip { font-size: 0.78rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; min-width: 66px; text-align: center; flex-shrink: 0; }
+.chip.up { background: rgba(22, 199, 132, 0.13); color: var(--green); }
+.chip.down { background: rgba(234, 57, 67, 0.13); color: var(--red-soft); }
+
+/* DCA period pills */
+.period-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.period-pills button {
+  background: var(--surface-deep); border: 1px solid var(--border); color: var(--muted);
+  font: inherit; font-weight: 600; font-size: 0.88rem; padding: 8px 15px; border-radius: 999px; cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.period-pills button:hover { border-color: rgba(22, 199, 132, 0.45); color: var(--text); }
+.period-pills button.active { background: var(--green); border-color: var(--green); color: #04150d; }
+
+/* big live chart */
+.bigchart-card {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--border); border-radius: 22px; padding: 26px;
+  box-shadow: var(--shadow);
+}
+.bigchart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.bigchart-meta { display: flex; align-items: baseline; gap: 11px; flex-wrap: wrap; }
+.bigchart-price { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.65rem; line-height: 1.1; }
+.bigchart-change { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1rem; }
+.range-btns {
+  display: inline-flex; gap: 4px; margin: 14px 0 6px;
+  background: var(--surface-deep); border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+}
+.range-btn {
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 0.82rem; padding: 6px 15px; border-radius: 999px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.range-btn:hover { color: var(--text); }
+.range-btn.active { background: var(--green); color: #04150d; }
+.big-chart { width: 100%; height: 320px; display: block; cursor: crosshair; }
+.bigchart-card.loading .big-chart {
+  background: linear-gradient(100deg, rgba(148, 184, 255, 0.04) 40%, rgba(148, 184, 255, 0.1) 50%, rgba(148, 184, 255, 0.04) 60%);
+  background-size: 200% 100%; animation: liveShimmer 1.4s linear infinite; border-radius: 10px;
+}
+.chart-foot { color: var(--muted); font-size: 0.8rem; margin-top: 10px; }
+@media (max-width: 640px) {
+  .big-chart { height: 240px; }
+  .bigchart-card { padding: 20px 16px; }
+  .tool-card { padding: 22px 18px; }
+}
