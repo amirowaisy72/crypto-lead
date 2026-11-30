@@ -245,9 +245,15 @@ async function lookupIpGeo(ip) {
   return result;
 }
 
-/** Last 10 digits of a phone number, for duplicate comparison. */
+/** Duplicate-comparison key for a phone number. Indian numbers reduce
+ * to their last 10 digits, so the "+91..." and bare forms collide; other
+ * international numbers keep their full digit string, so they can never
+ * collide with an Indian number. */
 function phoneKey(raw) {
-  return String(raw || '').replace(/\D/g, '').slice(-10);
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(-10);
+  if (digits.length === 10) return digits;
+  return digits;
 }
 
 /* --------------------------------------------------------------- layout */
@@ -330,7 +336,7 @@ function layout({ title, description, active, content, siteName, bodyClass = '',
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>(function(){var t='dark';try{t=localStorage.getItem('stockedge-theme')||'dark';}catch(e){}if(t!=='light'){t='dark';}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('reveal-on');})();</script>
-<link rel="stylesheet" href="/css/style.css?v=10">
+<link rel="stylesheet" href="/css/style.css?v=11">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="${bodyClass}">
@@ -403,7 +409,7 @@ ${content}
   </div>
 </footer>${waButton}
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/i18n.js?v=1"></script>
+<script src="/js/i18n.js?v=2"></script>
 <script src="/js/main.js?v=6"></script>
 </body>
 </html>`;
@@ -448,6 +454,9 @@ function fieldHtml(kind, name, label, opts = {}) {
   }
   if (kind === 'textarea') {
     return `<div class="field field-wide"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><textarea id="f_${name}" name="${name}" rows="3" placeholder="${esc(opts.placeholder || '')}"${phKey}></textarea></div>`;
+  }
+  if (name === 'phone') {
+    return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><div class="phone-field"><img class="phone-flag" src="https://flagcdn.com/w80/in.png" alt="" width="24" onerror="this.style.display='none'"><span class="phone-code">+91</span><input id="f_${name}" name="${name}" type="${opts.type || 'tel'}" placeholder="${esc(opts.placeholder || '')}"${phKey}${opts.autocomplete ? ` autocomplete="${opts.autocomplete}"` : ''}${req}></div><p class="field-error" id="phoneError" hidden></p></div>`;
   }
   return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><input id="f_${name}" name="${name}" type="${opts.type || 'text'}" placeholder="${esc(opts.placeholder || '')}"${phKey}${opts.autocomplete ? ` autocomplete="${opts.autocomplete}"` : ''}${req}></div>`;
 }
@@ -568,7 +577,7 @@ function applyPageHtml(style, siteName) {
   </div>
 </section>
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/apply.js?v=6"></script>`;
+<script src="/js/apply.js?v=7"></script>`;
 }
 
 /* ---------------------------------------------------- round-robin pick */
@@ -850,13 +859,16 @@ app.post('/api/apply', async (req, res) => {
   const ip = clientIp(req);
   const existingLeads = await store.readAll('leads');
   if (!isPrivateIp(ip)) {
-    const sameIpCount = existingLeads.filter((l) => l.ip && l.ip === ip).length;
-    if (sameIpCount >= 2) {
-      return res.status(400).json({ ok: false, error: 'Same IP address has already been used to submit this application.' });
+    // Persistent per-IP submission counter (kept in meta, next to the
+    // round-robin pointer). Deleting leads never reopens a slot.
+    const metaNow = await store.get('meta', { rrPointer: 0 });
+    const ipCounts = (metaNow && typeof metaNow.ipCounts === 'object' && metaNow.ipCounts) || {};
+    if ((ipCounts[ip] || 0) >= 2) {
+      return res.status(400).json({ ok: false, error: "It seems like you've already submitted an application." });
     }
   }
   const newPhoneKey = phoneKey(phone);
-  if (newPhoneKey.length === 10 &&
+  if (newPhoneKey &&
       existingLeads.some((l) => phoneKey(l.phone) === newPhoneKey)) {
     return res.status(400).json({ ok: false, error: 'This phone number has already been used to submit an application.' });
   }
@@ -906,6 +918,14 @@ app.post('/api/apply', async (req, res) => {
 
   await store.append('leads', lead);
 
+  // The application succeeded: count it against the IP's lifetime total.
+  if (!isPrivateIp(ip)) {
+    const metaNow = await store.get('meta', { rrPointer: 0 });
+    const ipCounts = { ...((metaNow && metaNow.ipCounts) || {}) };
+    ipCounts[ip] = (ipCounts[ip] || 0) + 1;
+    await store.set('meta', { ...metaNow, ipCounts });
+  }
+
   return res.json({
     ok: true,
     message: 'You have successfully applied! One of our representatives will contact you very soon.',
@@ -926,7 +946,7 @@ function adminShell(title, content, scripts, siteName) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=10">
+<link rel="stylesheet" href="/css/style.css?v=11">
 <link rel="stylesheet" href="/css/admin.css?v=10">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>

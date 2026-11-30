@@ -267,6 +267,24 @@ a { color: inherit; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
 .field-wide { grid-column: 1 / -1; }
 .form-error { color: var(--red-soft); font-size: 0.9rem; min-height: 1.2em; margin: 4px 0 10px; }
+
+/* Phone field: flag + dial code + borderless input in one input shell. */
+.phone-field {
+  display: flex; align-items: center; gap: 9px;
+  background: var(--surface-deep); border: 1px solid var(--border); border-radius: 10px;
+  padding: 0 13px;
+}
+.phone-field:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px rgba(22, 199, 132, 0.18); }
+.phone-field.invalid { border-color: var(--red); box-shadow: 0 0 0 3px rgba(234, 57, 67, 0.15); }
+.phone-field .phone-flag { width: 24px; height: auto; border-radius: 3px; flex-shrink: 0; }
+.phone-field .phone-code { color: var(--muted); font-weight: 600; font-size: 0.96rem; flex-shrink: 0; }
+.phone-field input {
+  flex: 1 1 auto; min-width: 0; width: auto;
+  background: transparent; border: 0; border-radius: 0;
+  color: var(--text); padding: 11px 0; font: inherit; font-size: 0.96rem;
+}
+.phone-field input:focus { outline: none; border-color: transparent; box-shadow: none; }
+.field-error { color: var(--red-soft); font-size: 0.82rem; margin-top: 6px; }
 .form-fineprint { color: var(--muted); font-size: 0.82rem; margin-top: 12px; text-align: center; }
 
 /* ---------------------------------------------------------- apply */
