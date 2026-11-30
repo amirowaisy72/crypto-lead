@@ -720,3 +720,20 @@ html.reveal-on .reveal.visible { opacity: 1; transform: none; }
 @media (max-width: 640px) {
   .lang-toggle { order: 2; margin-left: 8px; padding: 8px 11px; }
 }
+
+/* ---------------------------------------------------------- mobile polish */
+body { overflow-x: clip; }
+@media (max-width: 700px) {
+  .header-inner { padding-top: 10px; padding-bottom: 10px; gap: 8px; }
+  .brand { gap: 8px; }
+  .brand-icon { height: 30px; }
+  .brand-text { font-size: 1.04rem; }
+  .brand-text em { display: none; }
+  .theme-toggle { width: 34px; height: 34px; }
+  .theme-toggle svg { width: 16px; height: 16px; }
+  .lang-toggle { margin-left: 0; padding: 7px 10px; font-size: 0.78rem; gap: 5px; }
+  .nav-toggle { padding: 4px; }
+  .hero h1 { font-size: 2rem; }
+  .hero-sub { font-size: 1rem; }
+  .hero-stats { gap: 22px; }
+}
