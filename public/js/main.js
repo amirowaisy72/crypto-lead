@@ -11,6 +11,13 @@
   var year = document.getElementById('year');
   if (year) year.textContent = String(new Date().getFullYear());
 
+  /* ------------------------------------------------------ service worker */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () { /* offline support unavailable */ });
+    });
+  }
+
   var header = document.getElementById('siteHeader');
   if (header) {
     var onScroll = function () {

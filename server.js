@@ -43,6 +43,7 @@ const DEFAULT_CONFIG = {
   telegramBotToken: '',
   telegramChatId: '',
   formStyle: 'single', // 'single' | 'steps'
+  whatsappChatNumber: '',
 };
 
 async function getConfig() {
@@ -195,25 +196,61 @@ function tickerStrip() {
   return `<div class="ticker" aria-hidden="true"><div class="ticker-track">${items}${items}</div></div>`;
 }
 
-function navLink(href, label, active) {
-  return `<a href="${href}"${active === href ? ' class="active"' : ''}>${label}</a>`;
+function navLink(href, label, active, i18nKey) {
+  return `<a href="${href}"${active === href ? ' class="active"' : ''} data-i18n="${i18nKey}">${label}</a>`;
 }
 
-function layout({ title, description, active, content, siteName, bodyClass = '' }) {
+/** Absolute base URL for the current request (proxy aware). */
+function baseUrlFor(req) {
+  if (!req) return '';
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+  return host ? `${proto}://${host}` : '';
+}
+
+/** Digits for a wa.me link, or '' when the saved number is not usable. */
+function waChatDigits(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (/^[6-9]\d{9}$/.test(d)) d = '91' + d;               // bare Indian mobile
+  else if (/^0[6-9]\d{9}$/.test(d)) d = '91' + d.slice(1);
+  return d.length >= 10 && d.length <= 15 ? d : '';
+}
+
+const WHATSAPP_GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+
+function layout({ title, description, active, content, siteName, bodyClass = '', baseUrl = '', whatsappChatNumber = '' }) {
   const name = esc(siteName || DEFAULT_CONFIG.siteName);
   const initial = esc((siteName || 'S').trim().charAt(0).toUpperCase() || 'S');
+  const pageTitle = `${esc(title)} | ${name}`;
+  const ogImage = `${baseUrl}/img/og-image.png`;
+  const waDigits = waChatDigits(whatsappChatNumber);
+  const waText = encodeURIComponent(`Hi, I want to know more about ${siteName || DEFAULT_CONFIG.siteName}.`);
+  const waButton = waDigits
+    ? `\n<a class="wa-float" href="https://wa.me/${waDigits}?text=${waText}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${WHATSAPP_GLYPH}</a>`
+    : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(title)} | ${name}</title>
+<title>${pageTitle}</title>
 <meta name="description" content="${esc(description)}">
+<meta property="og:title" content="${pageTitle}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="${esc(ogImage)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${pageTitle}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${esc(ogImage)}">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#101a2e">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>(function(){var t='dark';try{t=localStorage.getItem('stockedge-theme')||'dark';}catch(e){}if(t!=='light'){t='dark';}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('reveal-on');})();</script>
-<link rel="stylesheet" href="/css/style.css?v=8">
+<link rel="stylesheet" href="/css/style.css?v=9">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="${bodyClass}">
@@ -222,21 +259,24 @@ ${tickerStrip()}
   <div class="container header-inner">
     <a class="brand" href="/" aria-label="${name} - home">
       <img class="brand-icon" src="/img/logo-icon.svg" alt="" width="46" height="38">
-      <span class="brand-text">${name}<em>Invest Smarter</em></span>
+      <span class="brand-text">${name}<em data-i18n="layout.tagline">Invest Smarter</em></span>
     </a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
     <nav class="main-nav" id="mainNav">
-      ${navLink('/', 'Home', active)}
-      ${navLink('/about', 'About', active)}
-      ${navLink('/services', 'Services', active)}
-      ${navLink('/contact', 'Contact', active)}
-      <a class="nav-cta" href="/apply">Apply Now</a>
+      ${navLink('/', 'Home', active, 'nav.home')}
+      ${navLink('/about', 'About', active, 'nav.about')}
+      ${navLink('/services', 'Services', active, 'nav.services')}
+      ${navLink('/contact', 'Contact', active, 'nav.contact')}
+      <a class="nav-cta" href="/apply" data-i18n="cta.apply">Apply Now</a>
     </nav>
     <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme">
       <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
       <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+    </button>
+    <button class="lang-toggle" id="langToggle" type="button" aria-label="Change language">
+      <span class="lang-opt active" data-lang-opt="en">EN</span><span class="lang-sep">|</span><span class="lang-opt" data-lang-opt="hi">हिंदी</span>
     </button>
   </div>
 </header>
@@ -248,49 +288,50 @@ ${content}
     <div class="footer-col footer-brand">
       <a class="brand" href="/">
         <img class="brand-icon" src="/img/logo-icon.svg" alt="" width="46" height="38">
-        <span class="brand-text">${name}<em>Invest Smarter</em></span>
+        <span class="brand-text">${name}<em data-i18n="layout.tagline">Invest Smarter</em></span>
       </a>
-      <p>India's friendly gateway to the stock market, with research-backed guidance, a trading account in minutes, and a real human advisor for every investor.</p>
-      <p class="footer-note">Investments are subject to market risk. Past performance is not a guarantee of future returns.</p>
+      <p data-i18n="footer.about">India's friendly gateway to the stock market, with research-backed guidance, a trading account in minutes, and a real human advisor for every investor.</p>
+      <p class="footer-note" data-i18n="footer.risk">Investments are subject to market risk. Past performance is not a guarantee of future returns.</p>
     </div>
     <div class="footer-col">
-      <h4>Explore</h4>
-      <a href="/">Home</a>
-      <a href="/about">About Us</a>
-      <a href="/services">Services</a>
-      <a href="/contact">Contact</a>
-      <a href="/apply">Apply Now</a>
+      <h4 data-i18n="footer.explore">Explore</h4>
+      <a href="/" data-i18n="nav.home">Home</a>
+      <a href="/about" data-i18n="footer.aboutUs">About Us</a>
+      <a href="/services" data-i18n="nav.services">Services</a>
+      <a href="/contact" data-i18n="nav.contact">Contact</a>
+      <a href="/apply" data-i18n="cta.apply">Apply Now</a>
     </div>
     <div class="footer-col">
-      <h4>Services</h4>
-      <a href="/services#account">Trading Account</a>
-      <a href="/services#advisory">Investment Advisory</a>
-      <a href="/services#portfolio">Portfolio Management</a>
-      <a href="/services#research">Research &amp; Signals</a>
+      <h4 data-i18n="footer.servicesH">Services</h4>
+      <a href="/services#account" data-i18n="footer.svc.account">Trading Account</a>
+      <a href="/services#advisory" data-i18n="footer.svc.advisory">Investment Advisory</a>
+      <a href="/services#portfolio" data-i18n="footer.svc.portfolio">Portfolio Management</a>
+      <a href="/services#research" data-i18n="footer.svc.research">Research &amp; Signals</a>
     </div>
     <div class="footer-col">
-      <h4>Legal</h4>
-      <a href="/privacy">Privacy Policy</a>
-      <a href="/terms">Terms &amp; Conditions</a>
-      <p class="footer-note">Your details are only used to contact you about our services. Never sold, never spammed.</p>
+      <h4 data-i18n="footer.legal">Legal</h4>
+      <a href="/privacy" data-i18n="footer.privacy">Privacy Policy</a>
+      <a href="/terms" data-i18n="footer.terms">Terms &amp; Conditions</a>
+      <p class="footer-note" data-i18n="footer.legalNote">Your details are only used to contact you about our services. Never sold, never spammed.</p>
     </div>
   </div>
   <div class="footer-bottom">
     <div class="container footer-bottom-inner">
-      <span>© <span id="year">2026</span> ${name}. All rights reserved.</span>
-      <span class="footer-bottom-reg">STOCK MARKET INVESTMENT SERVICES · INDIA</span>
+      <span>© <span id="year">2026</span> ${name}. <span data-i18n="footer.rights">All rights reserved.</span></span>
+      <span class="footer-bottom-reg" data-i18n="footer.reg">STOCK MARKET INVESTING SERVICES · INDIA</span>
     </div>
   </div>
-</footer>
+</footer>${waButton}
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/main.js?v=5"></script>
+<script src="/js/i18n.js?v=1"></script>
+<script src="/js/main.js?v=6"></script>
 </body>
 </html>`;
 }
 
-async function view(res, file, opts) {
+async function view(req, res, file, opts) {
   const content = fs.readFileSync(path.join(VIEWS, file), 'utf8');
-  res.type('html').send(layout({ ...opts, content }));
+  res.type('html').send(layout({ ...opts, content, baseUrl: baseUrlFor(req) }));
 }
 
 /* --------------------------------------------------------- apply form */
@@ -314,71 +355,85 @@ const INTERESTS = [
 function fieldHtml(kind, name, label, opts = {}) {
   const req = opts.required ? ' required' : '';
   const reqMark = opts.required ? ' <span class="req">*</span>' : '';
+  const labelKey = opts.i18n ? ` data-i18n="${opts.i18n}"` : '';
+  const phKey = opts.i18nPh ? ` data-i18n-ph="${opts.i18nPh}"` : '';
   if (kind === 'select') {
-    const options = ['<option value="">Select…</option>']
-      .concat(opts.options.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`))
+    const options = ['<option value="" data-i18n="apply.select">Select…</option>']
+      .concat(opts.options.map((o, i) => {
+        const ok = opts.optionKeys && opts.optionKeys[i] ? ` data-i18n="${opts.optionKeys[i]}"` : '';
+        return `<option value="${esc(o)}"${ok}>${esc(o)}</option>`;
+      }))
       .join('');
-    return `<div class="field"><label for="f_${name}">${label}${reqMark}</label><select id="f_${name}" name="${name}"${req}>${options}</select></div>`;
+    return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><select id="f_${name}" name="${name}"${req}>${options}</select></div>`;
   }
   if (kind === 'textarea') {
-    return `<div class="field field-wide"><label for="f_${name}">${label}${reqMark}</label><textarea id="f_${name}" name="${name}" rows="3" placeholder="${esc(opts.placeholder || '')}"></textarea></div>`;
+    return `<div class="field field-wide"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><textarea id="f_${name}" name="${name}" rows="3" placeholder="${esc(opts.placeholder || '')}"${phKey}></textarea></div>`;
   }
-  return `<div class="field"><label for="f_${name}">${label}${reqMark}</label><input id="f_${name}" name="${name}" type="${opts.type || 'text'}" placeholder="${esc(opts.placeholder || '')}"${opts.autocomplete ? ` autocomplete="${opts.autocomplete}"` : ''}${req}></div>`;
+  return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><input id="f_${name}" name="${name}" type="${opts.type || 'text'}" placeholder="${esc(opts.placeholder || '')}"${phKey}${opts.autocomplete ? ` autocomplete="${opts.autocomplete}"` : ''}${req}></div>`;
 }
 
 const STEP1_FIELDS = () => [
-  fieldHtml('input', 'fullName', 'Full name', { required: true, placeholder: 'e.g. Rahul Sharma', autocomplete: 'name' }),
-  fieldHtml('input', 'phone', 'WhatsApp number', { required: true, type: 'tel', placeholder: '98XXXXXXXX', autocomplete: 'tel' }),
-  fieldHtml('input', 'email', 'Email address', { type: 'email', placeholder: 'you@example.com', autocomplete: 'email' }),
-  fieldHtml('input', 'city', 'City', { placeholder: 'e.g. Mumbai', autocomplete: 'address-level2' }),
+  fieldHtml('input', 'fullName', 'Full name', { required: true, placeholder: 'e.g. Rahul Sharma', autocomplete: 'name', i18n: 'apply.f.fullName', i18nPh: 'apply.ph.fullName' }),
+  fieldHtml('input', 'phone', 'WhatsApp number', { required: true, type: 'tel', placeholder: '98XXXXXXXX', autocomplete: 'tel', i18n: 'apply.f.phone', i18nPh: 'apply.ph.phone' }),
+  fieldHtml('input', 'email', 'Email address', { type: 'email', placeholder: 'you@example.com', autocomplete: 'email', i18n: 'apply.f.email', i18nPh: 'apply.ph.email' }),
+  fieldHtml('input', 'city', 'City', { placeholder: 'e.g. Mumbai', autocomplete: 'address-level2', i18n: 'apply.f.city', i18nPh: 'apply.ph.city' }),
 ].join('\n');
 
 const STEP2_FIELDS = () => [
-  fieldHtml('select', 'investmentAmount', 'Planned investment amount', { required: true, options: AMOUNT_RANGES }),
-  fieldHtml('select', 'experience', 'Trading experience', { options: EXPERIENCE_LEVELS }),
-  fieldHtml('select', 'interest', 'I am interested in', { options: INTERESTS }),
+  fieldHtml('select', 'investmentAmount', 'Planned investment amount', {
+    required: true, options: AMOUNT_RANGES, i18n: 'apply.f.amount',
+    optionKeys: ['apply.amount.under', 'apply.amount.1to5', 'apply.amount.5to10', 'apply.amount.10to50', 'apply.amount.above'],
+  }),
+  fieldHtml('select', 'experience', 'Trading experience', {
+    options: EXPERIENCE_LEVELS, i18n: 'apply.f.experience',
+    optionKeys: ['apply.exp.beginner', 'apply.exp.some', 'apply.exp.experienced'],
+  }),
+  fieldHtml('select', 'interest', 'I am interested in', {
+    options: INTERESTS, i18n: 'apply.f.interest',
+    optionKeys: ['apply.interest.account', 'apply.interest.advisory', 'apply.interest.portfolio', 'apply.interest.research', 'apply.interest.mutual', 'apply.interest.unsure'],
+  }),
 ].join('\n');
 
 const MESSAGE_FIELD = () =>
-  fieldHtml('textarea', 'message', 'Anything we should know? (optional)', { placeholder: 'Your goals, questions, preferred time to talk…' });
+  fieldHtml('textarea', 'message', 'Anything we should know? (optional)', { placeholder: 'Your goals, questions, preferred time to talk…', i18n: 'apply.f.message', i18nPh: 'apply.ph.message' });
 
 function applyFormHtml(style) {
   if (style === 'steps') {
     return `
 <form id="applyForm" class="apply-form wizard" novalidate>
   <ol class="steps-bar">
-    <li class="step-dot active" data-dot="1"><span>1</span><em>Personal details</em></li>
+    <li class="step-dot active" data-dot="1"><span>1</span><em data-i18n="apply.step.personal">Personal details</em></li>
     <li class="step-line"></li>
-    <li class="step-dot" data-dot="2"><span>2</span><em>Investment profile</em></li>
+    <li class="step-dot" data-dot="2"><span>2</span><em data-i18n="apply.step.profile">Investment profile</em></li>
     <li class="step-line"></li>
-    <li class="step-dot" data-dot="3"><span>3</span><em>Review &amp; submit</em></li>
+    <li class="step-dot" data-dot="3"><span>3</span><em data-i18n="apply.step.review">Review &amp; submit</em></li>
   </ol>
   <section class="wizard-step active" data-step="1">
-    <h3>Your details</h3>
+    <h3 data-i18n="apply.wiz.details">Your details</h3>
     <div class="form-grid">${STEP1_FIELDS()}</div>
     <p class="form-error" data-error></p>
     <div class="wizard-nav">
       <span></span>
-      <button type="button" class="btn btn-green" data-next>Next →</button>
+      <button type="button" class="btn btn-green" data-next data-i18n="apply.next">Next →</button>
     </div>
   </section>
   <section class="wizard-step" data-step="2">
-    <h3>Your investment profile</h3>
+    <h3 data-i18n="apply.wiz.profile">Your investment profile</h3>
     <div class="form-grid">${STEP2_FIELDS()}</div>
     <p class="form-error" data-error></p>
     <div class="wizard-nav">
-      <button type="button" class="btn btn-ghost" data-back>← Back</button>
-      <button type="button" class="btn btn-green" data-next>Next →</button>
+      <button type="button" class="btn btn-ghost" data-back data-i18n="apply.back">← Back</button>
+      <button type="button" class="btn btn-green" data-next data-i18n="apply.next">Next →</button>
     </div>
   </section>
   <section class="wizard-step" data-step="3">
-    <h3>Review &amp; submit</h3>
+    <h3 data-i18n="apply.step.review">Review &amp; submit</h3>
     <dl class="review-list" id="reviewList"></dl>
     <div class="form-grid">${MESSAGE_FIELD()}</div>
     <p class="form-error" data-error></p>
     <div class="wizard-nav">
-      <button type="button" class="btn btn-ghost" data-back>← Back</button>
-      <button type="submit" class="btn btn-green" data-submit>Submit Application</button>
+      <button type="button" class="btn btn-ghost" data-back data-i18n="apply.back">← Back</button>
+      <button type="submit" class="btn btn-green" data-submit data-i18n="apply.submit">Submit Application</button>
     </div>
   </section>
 </form>`;
@@ -391,17 +446,18 @@ function applyFormHtml(style) {
     ${MESSAGE_FIELD()}
   </div>
   <p class="form-error" data-error></p>
-  <button type="submit" class="btn btn-green btn-big" data-submit>Submit Application</button>
-  <p class="form-fineprint">By submitting, you agree to be contacted about our investment services. No spam, ever.</p>
+  <button type="submit" class="btn btn-green btn-big" data-submit data-i18n="apply.submit">Submit Application</button>
+  <p class="form-fineprint" data-i18n="apply.fineprint">By submitting, you agree to be contacted about our investment services. No spam, ever.</p>
 </form>`;
 }
 
-function applyPageHtml(style) {
+function applyPageHtml(style, siteName) {
+  const name = esc(siteName || DEFAULT_CONFIG.siteName);
   return `<section class="page-hero">
   <div class="container">
-    <p class="eyebrow">Start investing today</p>
-    <h1>Apply in under a minute</h1>
-    <p class="page-hero-sub">Tell us a little about yourself and one of our representatives will call you back with a plan that fits your budget and goals.</p>
+    <p class="eyebrow" data-i18n="apply.eyebrow">Start investing today</p>
+    <h1 data-i18n="apply.title">Apply in under a minute</h1>
+    <p class="page-hero-sub" data-i18n="apply.sub">Tell us a little about yourself and one of our representatives will call you back with a plan that fits your budget and goals.</p>
   </div>
 </section>
 <section class="section">
@@ -409,26 +465,31 @@ function applyPageHtml(style) {
     <div class="apply-card">
       ${applyFormHtml(style)}
       <div id="applySuccess" class="apply-success" hidden>
-        <div class="success-icon">✓</div>
-        <h2>Application received</h2>
-        <p class="success-msg">You have successfully applied! One of our representatives will contact you very soon.</p>
+        <div class="success-icon success-anim" aria-hidden="true">
+          <svg viewBox="0 0 72 72" focusable="false">
+            <circle class="tick-circle" cx="36" cy="36" r="32" fill="none"></circle>
+            <path class="tick-check" fill="none" d="M22 37.5 L32 47 L51 27"></path>
+          </svg>
+        </div>
+        <h2 data-i18n="apply.success.welcome">Welcome to ${name}.</h2>
+        <p class="success-msg" data-i18n="apply.success.msg">You have successfully applied! One of our representatives will contact you very soon.</p>
         <div id="contactNow" hidden>
-          <p class="contact-now-title">Want to contact one of our representatives right now?</p>
+          <p class="contact-now-title" data-i18n="apply.success.contactTitle">Want to contact one of our representatives right now?</p>
           <p class="contact-now-name" id="contactNowName"></p>
           <div class="contact-btns" id="contactBtns"></div>
         </div>
-        <a class="btn btn-ghost" href="/">Back to home</a>
+        <a class="btn btn-ghost" href="/" data-i18n="apply.success.backHome">Back to home</a>
       </div>
     </div>
     <div class="apply-assure">
-      <div><b>100% free</b><span>No charges to apply or talk</span></div>
-      <div><b>Quick response</b><span>Usually within a few hours</span></div>
-      <div><b>Private</b><span>Your details stay with us</span></div>
+      <div><b data-i18n="apply.assure.free.b">100% free</b><span data-i18n="apply.assure.free.s">No charges to apply or talk</span></div>
+      <div><b data-i18n="apply.assure.quick.b">Quick response</b><span data-i18n="apply.assure.quick.s">Usually within a few hours</span></div>
+      <div><b data-i18n="apply.assure.private.b">Private</b><span data-i18n="apply.assure.private.s">Your details stay with us</span></div>
     </div>
   </div>
 </section>
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/apply.js?v=4"></script>`;
+<script src="/js/apply.js?v=5"></script>`;
 }
 
 /* ---------------------------------------------------- round-robin pick */
@@ -631,59 +692,60 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 /* --------------------------------------------------------- public pages */
 app.get('/', async (req, res) => {
   const config = await getConfig();
-  return view(res, 'home.html', {
+  return view(req, res, 'home.html', {
     title: 'Stock Market Investing, Made Simple',
     description: `${config.siteName}: open an NSE/BSE trading account, get research-backed advice and a dedicated representative. Apply in under a minute.`,
-    active: '/', siteName: config.siteName,
+    active: '/', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
   });
 });
 app.get('/about', async (req, res) => {
   const config = await getConfig();
-  return view(res, 'about.html', {
+  return view(req, res, 'about.html', {
     title: 'About Us',
     description: `About ${config.siteName}: who we are, how we work, and why thousands of Indians start their investing journey with us.`,
-    active: '/about', siteName: config.siteName,
+    active: '/about', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
   });
 });
 app.get('/services', async (req, res) => {
   const config = await getConfig();
-  return view(res, 'services.html', {
+  return view(req, res, 'services.html', {
     title: 'Services: Accounts, Advisory, Portfolio & Research',
     description: 'Trading account opening, investment advisory, portfolio management and research signals from ' + config.siteName + '.',
-    active: '/services', siteName: config.siteName,
+    active: '/services', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
   });
 });
 app.get('/contact', async (req, res) => {
   const config = await getConfig();
-  return view(res, 'contact.html', {
+  return view(req, res, 'contact.html', {
     title: 'Contact Us',
     description: `Get in touch with ${config.siteName}, or apply online and a representative will call you back.`,
-    active: '/contact', siteName: config.siteName,
+    active: '/contact', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
   });
 });
 app.get('/privacy', async (req, res) => {
   const config = await getConfig();
-  return view(res, 'privacy.html', {
+  return view(req, res, 'privacy.html', {
     title: 'Privacy Policy',
     description: `How ${config.siteName} collects, uses and protects your personal data.`,
-    active: '', siteName: config.siteName,
+    active: '', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
   });
 });
 app.get('/terms', async (req, res) => {
   const config = await getConfig();
-  return view(res, 'terms.html', {
+  return view(req, res, 'terms.html', {
     title: 'Terms & Conditions',
     description: `Terms and conditions for using the ${config.siteName} website and services.`,
-    active: '', siteName: config.siteName,
+    active: '', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
   });
 });
 app.get('/apply', async (req, res) => {
   const config = await getConfig();
-  const content = applyPageHtml(config.formStyle === 'steps' ? 'steps' : 'single');
+  const content = applyPageHtml(config.formStyle === 'steps' ? 'steps' : 'single', config.siteName);
   return res.type('html').send(layout({
     title: 'Apply Now',
     description: `Apply online with ${config.siteName} and a representative will contact you very soon.`,
     active: '', siteName: config.siteName, content,
+    baseUrl: baseUrlFor(req), whatsappChatNumber: config.whatsappChatNumber,
   }));
 });
 
@@ -773,8 +835,8 @@ function adminShell(title, content, scripts, siteName) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=8">
-<link rel="stylesheet" href="/css/admin.css?v=5">
+<link rel="stylesheet" href="/css/style.css?v=9">
+<link rel="stylesheet" href="/css/admin.css?v=7">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="admin-body">
@@ -788,7 +850,7 @@ app.get('/admin', async (req, res) => {
   const config = await getConfig();
   if (isAuthed(req)) {
     const content = fs.readFileSync(path.join(VIEWS, 'admin.html'), 'utf8');
-    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=5"></script>', config.siteName));
+    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=6"></script>', config.siteName));
   }
   const error = req.query.error ? '<p class="form-error">Incorrect password. Please try again.</p>' : '';
   const locked = req.query.locked ? '<p class="form-error">Too many failed attempts. Please wait 15 minutes and try again.</p>' : '';
@@ -926,6 +988,7 @@ app.put('/api/admin/config', requireAuth, async (req, res) => {
   if (body.telegramEnabled !== undefined) next.telegramEnabled = Boolean(body.telegramEnabled);
   if (typeof body.telegramBotToken === 'string') next.telegramBotToken = body.telegramBotToken.trim().slice(0, 200);
   if (typeof body.telegramChatId === 'string') next.telegramChatId = body.telegramChatId.trim().slice(0, 64);
+  if (typeof body.whatsappChatNumber === 'string') next.whatsappChatNumber = body.whatsappChatNumber.trim().slice(0, 32);
   if (body.formStyle === 'single' || body.formStyle === 'steps') next.formStyle = body.formStyle;
   await store.set('config', next);
   return res.json({ ok: true, config: next });
@@ -935,11 +998,12 @@ app.put('/api/admin/config', requireAuth, async (req, res) => {
 app.use(async (req, res) => {
   const config = await getConfig();
   const content = `<section class="page-hero"><div class="container">
-    <h1>Page not found</h1>
-    <p class="page-hero-sub">The page you are looking for does not exist. <a href="/" style="color:var(--green)">Return to the homepage</a>.</p>
+    <h1 data-i18n="err.404.title">Page not found</h1>
+    <p class="page-hero-sub"><span data-i18n="err.404.text">The page you are looking for does not exist.</span> <a href="/" style="color:var(--green)" data-i18n="err.404.link">Return to the homepage</a>.</p>
   </div></section>`;
   res.status(404).type('html').send(layout({
     title: 'Page Not Found', description: 'Page not found.', active: '', content, siteName: config.siteName,
+    baseUrl: baseUrlFor(req), whatsappChatNumber: config.whatsappChatNumber,
   }));
 });
 

@@ -148,6 +148,37 @@
   .detail-grid { grid-template-columns: 1fr 1fr; }
 }
 
+/* The Cancel editing button only exists while editing; the .btn
+   display rule would otherwise override its hidden attribute. */
+#personCancelBtn[hidden] { display: none !important; }
+
+/* Dashboard applications chart */
+.chart-panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.chart-panel-head h2 { margin-bottom: 0; }
+.range-toggle {
+  display: inline-flex; gap: 4px; background: #0a1220;
+  border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+}
+.range-chip {
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 0.82rem; padding: 6px 14px; border-radius: 999px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.range-chip:hover { color: var(--text); }
+.range-chip.active { background: var(--green); color: #04150d; }
+.chart-chips { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.chart-chip {
+  background: #0a1220; border: 1px solid var(--border); border-radius: 999px;
+  padding: 6px 14px; font-size: 0.83rem; color: var(--muted);
+}
+.chart-chip b { color: var(--text); font-family: 'Space Grotesk', sans-serif; margin-right: 6px; }
+.chart-wrap { position: relative; }
+#leadsChart { width: 100%; height: 220px; display: block; }
+.chart-empty { padding: 28px 0 12px; text-align: center; }
+
 /* Sidebar brand block: icon and name in one row, Admin Panel as a
    quiet caption underneath, divider below the whole block. */
 .admin-side .brand-stack {

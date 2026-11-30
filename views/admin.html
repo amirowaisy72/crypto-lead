@@ -30,6 +30,24 @@
         <div class="stat-card accent"><span class="stat-num" id="statNext">-</span><span class="stat-label">Next lead goes to</span></div>
       </div>
       <div class="panel">
+        <div class="chart-panel-head">
+          <h2 id="chartTitle">Applications, last 30 days</h2>
+          <div class="range-toggle" role="group" aria-label="Chart range">
+            <button type="button" class="range-chip" data-chart-days="7">7 days</button>
+            <button type="button" class="range-chip active" data-chart-days="30">30 days</button>
+          </div>
+        </div>
+        <div class="chart-chips">
+          <span class="chart-chip"><b id="chartTotal">0</b>Total in period</span>
+          <span class="chart-chip"><b id="chartBest">0</b>Best day</span>
+          <span class="chart-chip"><b id="chartAvg">0</b>Daily average</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="leadsChart"></canvas>
+          <p class="muted chart-empty" id="chartEmpty" hidden>No applications yet. New applications will appear here.</p>
+        </div>
+      </div>
+      <div class="panel">
         <h2>Recent leads</h2>
         <div id="recentLeads" class="mini-list"><p class="muted">Loading…</p></div>
       </div>
@@ -121,6 +139,12 @@
               </div>
             </div>
           </div>
+
+          <h2>WhatsApp chat button</h2>
+          <div class="form-grid">
+            <div class="field"><label for="c_waNumber">WhatsApp chat number</label><input id="c_waNumber" placeholder="98XXXXXXXX" autocomplete="off"></div>
+          </div>
+          <p class="muted small">Shown as a floating chat button on the website only when a number is saved here. Leave it empty to hide the button.</p>
 
           <h2>Telegram lead alerts</h2>
           <label class="check-row"><input type="checkbox" id="c_tgEnabled"> Send every new lead to a Telegram group</label>

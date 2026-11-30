@@ -636,3 +636,87 @@ html.reveal-on .reveal.visible { opacity: 1; transform: none; }
   .bigchart-card { padding: 20px 16px; }
   .tool-card { padding: 22px 18px; }
 }
+
+/* ---------------------------------------------------------- apply success animation */
+.apply-success:not([hidden]) { animation: successIn 0.5s ease both; }
+@keyframes successIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.success-anim { background: transparent; border: 0; width: 78px; height: 78px; }
+.success-anim svg { width: 100%; height: 100%; display: block; }
+.tick-circle {
+  stroke: var(--green); stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 202; stroke-dashoffset: 202;
+  transform: rotate(-90deg); transform-origin: center;
+}
+.tick-check {
+  stroke: var(--green); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 48; stroke-dashoffset: 48;
+}
+.apply-success:not([hidden]) .tick-circle { animation: tickDraw 0.6s ease forwards; }
+.apply-success:not([hidden]) .tick-check { animation: tickDraw 0.35s ease 0.55s forwards; }
+@keyframes tickDraw { to { stroke-dashoffset: 0; } }
+.apply-success:not([hidden]) .contact-btn { animation: successIn 0.45s ease both; }
+.apply-success:not([hidden]) .contact-btn:nth-child(2) { animation-delay: 0.08s; }
+.apply-success:not([hidden]) .contact-btn:nth-child(3) { animation-delay: 0.16s; }
+.apply-success:not([hidden]) .contact-btn:nth-child(4) { animation-delay: 0.24s; }
+.apply-success:not([hidden]) .contact-btn:nth-child(5) { animation-delay: 0.32s; }
+.apply-success:not([hidden]) .contact-btn:nth-child(6) { animation-delay: 0.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .apply-success:not([hidden]),
+  .apply-success:not([hidden]) .contact-btn { animation: none; }
+  .apply-success:not([hidden]) .tick-circle,
+  .apply-success:not([hidden]) .tick-check { animation: none; }
+  .tick-circle, .tick-check { stroke-dashoffset: 0; }
+}
+
+/* ---------------------------------------------------------- floating WhatsApp button */
+.wa-float {
+  position: fixed; right: 22px; bottom: 22px; z-index: 900;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #25d366; color: #ffffff;
+  display: grid; place-items: center;
+  box-shadow: 0 10px 28px rgba(18, 140, 70, 0.45);
+  animation: waIn 0.45s ease 0.5s both;
+  transition: transform 0.15s ease;
+}
+.wa-float:hover { transform: scale(1.07); }
+.wa-float svg { width: 30px; height: 30px; fill: currentColor; position: relative; z-index: 1; }
+.wa-float::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid rgba(37, 211, 102, 0.55);
+  animation: waPulse 2.2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes waIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes waPulse {
+  0% { transform: scale(1); opacity: 0.8; }
+  70% { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa-float { animation: none; }
+  .wa-float::after { animation: none; opacity: 0; }
+}
+
+/* ---------------------------------------------------------- language toggle */
+.lang-toggle {
+  margin-left: 10px; flex-shrink: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+  border-radius: 999px; padding: 9px 13px;
+  font: inherit; font-size: 0.82rem; font-weight: 700; line-height: 1;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+.lang-toggle:hover { border-color: rgba(22, 199, 132, 0.45); }
+.lang-toggle:active { transform: scale(0.96); }
+.lang-toggle .lang-opt { opacity: 0.5; transition: opacity 0.15s ease, color 0.15s ease; }
+.lang-toggle .lang-opt.active { opacity: 1; color: var(--green); }
+.lang-toggle .lang-sep { opacity: 0.35; font-weight: 400; }
+@media (max-width: 640px) {
+  .lang-toggle { order: 2; margin-left: 8px; padding: 8px 11px; }
+}

@@ -23,7 +23,7 @@
     });
   }
 
-  var state = { people: [], leads: [], nextId: null };
+  var state = { people: [], leads: [], nextId: null, chartDays: 30 };
 
   /* ------------------------------------------------------------- tabs */
   document.querySelectorAll('.admin-tab').forEach(function (tab) {
@@ -33,6 +33,7 @@
         p.classList.toggle('active', p.getAttribute('data-page') === tab.getAttribute('data-tab'));
       });
       if (tab.getAttribute('data-tab') === 'leads') loadLeads();
+      if (tab.getAttribute('data-tab') === 'dashboard') renderLeadsChart();
     });
   });
 
@@ -58,6 +59,146 @@
         '<div class="when">' + fmtTime(l.createdAt) + '</div></div>';
     }).join('');
   }
+
+  /* ------------------------------------------- dashboard leads chart */
+  var MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var kolkataFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+
+  function kolkataDayKey(date) {
+    return kolkataFmt.format(date); // YYYY-MM-DD in Asia/Kolkata
+  }
+
+  function dayLabel(key) {
+    var parts = String(key).split('-');
+    if (parts.length !== 3) return key;
+    return Number(parts[2]) + ' ' + (MONTHS_SHORT[Number(parts[1]) - 1] || '');
+  }
+
+  function roundTopBar(ctx, x, y, w, h, r) {
+    if (typeof ctx.roundRect === 'function') {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, [r, r, 0, 0]);
+      ctx.fill();
+    } else {
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+
+  function drawLeadsChart(canvas, keys, values) {
+    var wrap = canvas.parentElement;
+    var w = wrap ? wrap.clientWidth : 0;
+    if (!w) return;
+    var h = 220;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var max = Math.max.apply(null, values.concat([1]));
+    var padL = 30, padR = 8, padT = 18, padB = 26;
+    var plotW = w - padL - padR;
+    var plotH = h - padT - padB;
+
+    // soft horizontal gridlines with value ticks
+    ctx.font = '10px Inter, sans-serif';
+    for (var g = 0; g <= 4; g++) {
+      var gy = padT + plotH - (plotH * g / 4);
+      ctx.strokeStyle = 'rgba(148, 184, 255, 0.10)';
+      ctx.beginPath();
+      ctx.moveTo(padL, gy);
+      ctx.lineTo(w - padR, gy);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(162, 177, 209, 0.85)';
+      ctx.textAlign = 'right';
+      ctx.fillText(String(Math.round(max * g / 4)), padL - 7, gy + 3);
+    }
+
+    var slot = plotW / values.length;
+    var barW = Math.max(3, Math.min(26, slot * 0.62));
+    var labelEvery = Math.max(1, Math.ceil(values.length / 6));
+    ctx.textAlign = 'center';
+    values.forEach(function (v, i) {
+      var cx = padL + slot * i + slot / 2;
+      if (v > 0) {
+        var bh = (v / max) * plotH;
+        var bx = cx - barW / 2;
+        var by = padT + plotH - bh;
+        ctx.fillStyle = '#16c784';
+        roundTopBar(ctx, bx, by, barW, bh, Math.min(5, barW / 2));
+        ctx.fillStyle = '#cdd8ec';
+        ctx.fillText(String(v), cx, by - 5);
+      }
+      if (i % labelEvery === 0 || i === values.length - 1) {
+        ctx.fillStyle = 'rgba(162, 177, 209, 0.9)';
+        ctx.fillText(dayLabel(keys[i]), cx, h - 8);
+      }
+    });
+    ctx.textAlign = 'left';
+  }
+
+  function renderLeadsChart() {
+    var canvas = document.getElementById('leadsChart');
+    if (!canvas) return;
+    var days = state.chartDays === 7 ? 7 : 30;
+    var title = document.getElementById('chartTitle');
+    if (title) title.textContent = 'Applications, last ' + days + ' days';
+
+    var counts = {};
+    state.leads.forEach(function (l) {
+      var d = new Date(l.createdAt);
+      if (isNaN(d)) return;
+      var k = kolkataDayKey(d);
+      counts[k] = (counts[k] || 0) + 1;
+    });
+
+    var keys = [];
+    var now = Date.now();
+    for (var i = days - 1; i >= 0; i--) {
+      keys.push(kolkataDayKey(new Date(now - i * 86400000)));
+    }
+    var values = keys.map(function (k) { return counts[k] || 0; });
+    var total = values.reduce(function (a, b) { return a + b; }, 0);
+    var best = Math.max.apply(null, values.concat([0]));
+    var bestIdx = values.indexOf(best);
+
+    document.getElementById('chartTotal').textContent = String(total);
+    document.getElementById('chartBest').textContent =
+      best > 0 ? best + ' (' + dayLabel(keys[bestIdx]) + ')' : '0';
+    document.getElementById('chartAvg').textContent = (total / days).toFixed(1);
+
+    var empty = document.getElementById('chartEmpty');
+    if (total === 0) {
+      canvas.style.display = 'none';
+      if (empty) empty.hidden = false;
+      return;
+    }
+    canvas.style.display = '';
+    if (empty) empty.hidden = true;
+    drawLeadsChart(canvas, keys, values);
+  }
+
+  document.querySelectorAll('[data-chart-days]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.chartDays = Number(btn.getAttribute('data-chart-days')) === 7 ? 7 : 30;
+      document.querySelectorAll('[data-chart-days]').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      renderLeadsChart();
+    });
+  });
+
+  var chartResizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (chartResizeTimer) clearTimeout(chartResizeTimer);
+    chartResizeTimer = setTimeout(renderLeadsChart, 180);
+  });
 
   /* ------------------------------------------------------------ leads */
   function tgPill(l) {
@@ -147,7 +288,7 @@
 
   function loadLeads() {
     api('GET', '/api/admin/leads')
-      .then(function (j) { state.leads = j.leads; renderLeads(); })
+      .then(function (j) { state.leads = j.leads; renderLeads(); renderLeadsChart(); })
       .catch(function (e) {
         document.getElementById('leadsBody').innerHTML =
           '<tr><td colspan="9" class="muted">Could not load leads: ' + esc(e.message) + '</td></tr>';
@@ -362,6 +503,7 @@
   /* ------------------------------------------------------------ config */
   function renderConfig(cfg) {
     document.getElementById('c_siteName').value = cfg.siteName || '';
+    document.getElementById('c_waNumber').value = cfg.whatsappChatNumber || '';
     document.getElementById('c_tgEnabled').checked = Boolean(cfg.telegramEnabled);
     document.getElementById('c_tgToken').value = cfg.telegramBotToken || '';
     document.getElementById('c_tgChat').value = cfg.telegramChatId || '';
@@ -379,6 +521,7 @@
     var style = document.querySelector('input[name="c_formStyle"]:checked');
     var body = {
       siteName: document.getElementById('c_siteName').value,
+      whatsappChatNumber: document.getElementById('c_waNumber').value,
       telegramEnabled: document.getElementById('c_tgEnabled').checked,
       telegramBotToken: document.getElementById('c_tgToken').value,
       telegramChatId: document.getElementById('c_tgChat').value,
