@@ -120,7 +120,7 @@
   display: flex; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: 12px;
   padding: 13px 16px; cursor: pointer; background: var(--surface-deep); min-width: 0;
 }
-.radio-card input { accent-color: var(--green); flex-shrink: 0; }
+.radio-card input { width: auto; height: auto; padding: 0; border: 0; background: none; accent-color: var(--green); flex-shrink: 0; }
 .radio-card span { flex: 1; min-width: 0; }
 .radio-card span b { display: block; font-size: 0.93rem; }
 .radio-card span em { display: block; margin-top: 2px; font-style: normal; color: var(--muted); font-size: 0.8rem; }
