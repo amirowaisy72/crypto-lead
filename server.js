@@ -961,7 +961,7 @@ app.get('/admin', async (req, res) => {
   const config = await getConfig();
   if (isAuthed(req)) {
     const content = fs.readFileSync(path.join(VIEWS, 'admin.html'), 'utf8');
-    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=7"></script>', config.siteName));
+    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=8"></script>', config.siteName));
   }
   const error = req.query.error ? '<p class="form-error">Incorrect password. Please try again.</p>' : '';
   const locked = req.query.locked ? '<p class="form-error">Too many failed attempts. Please wait 15 minutes and try again.</p>' : '';

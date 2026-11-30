@@ -224,7 +224,7 @@
   function renderLeads() {
     var tbody = document.getElementById('leadsBody');
     if (!state.leads.length) {
-      tbody.innerHTML = '<tr><td colspan="9" class="muted">No leads yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="muted">No leads yet.</td></tr>';
       return;
     }
     // Count leads per IP so shared addresses stand out immediately.
@@ -250,13 +250,14 @@
         '<td>' + esc(l.city || '-') + '</td>' +
         '<td>' + esc(l.investmentAmount) + '</td>' +
         '<td>' + esc(assigned) + '</td>' +
-        '<td>' + tgPill(l) + '</td>';
+        '<td>' + tgPill(l) + '</td>' +
+        '<td><button class="btn btn-danger btn-sm" data-delete-row>Delete</button></td>';
 
       var detail = document.createElement('tr');
       detail.className = 'lead-detail';
       detail.hidden = true;
       var td = document.createElement('td');
-      td.colSpan = 9;
+      td.colSpan = 10;
       var others = sharedCount >= 2
         ? state.leads.filter(function (x) { return x.id !== l.id && x.ip && x.ip === l.ip; })
         : [];
@@ -306,7 +307,7 @@
           })
           .catch(function (e) { uiAlert({ title: 'Could not save note', message: e.message }); });
       });
-      td.querySelector('[data-delete-lead]').addEventListener('click', async function () {
+      async function deleteLead() {
         if (!(await uiConfirm({ title: 'Delete lead?', message: 'Delete this lead permanently?', confirmText: 'Delete', danger: true }))) return;
         api('DELETE', '/api/admin/leads/' + l.id)
           .then(function () {
@@ -315,7 +316,9 @@
             refresh();
           })
           .catch(function (e) { uiAlert({ title: 'Could not delete lead', message: e.message }); });
-      });
+      }
+      td.querySelector('[data-delete-lead]').addEventListener('click', deleteLead);
+      tr.querySelector('[data-delete-row]').addEventListener('click', deleteLead);
 
       tbody.appendChild(tr);
       tbody.appendChild(detail);
@@ -327,7 +330,7 @@
       .then(function (j) { state.leads = j.leads; renderLeads(); renderLeadsChart(); })
       .catch(function (e) {
         document.getElementById('leadsBody').innerHTML =
-          '<tr><td colspan="9" class="muted">Could not load leads: ' + esc(e.message) + '</td></tr>';
+          '<tr><td colspan="10" class="muted">Could not load leads: ' + esc(e.message) + '</td></tr>';
       });
   }
 
