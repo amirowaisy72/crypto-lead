@@ -213,14 +213,14 @@ function layout({ title, description, active, content, siteName, bodyClass = '' 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css?v=5">
-<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="${bodyClass}">
 ${tickerStrip()}
 <header class="site-header" id="siteHeader">
   <div class="container header-inner">
     <a class="brand" href="/" aria-label="${name} - home">
-      <img class="brand-icon" src="/img/logo-icon.png" alt="" width="46" height="38">
+      <img class="brand-icon" src="/img/logo-icon.svg" alt="" width="46" height="38">
       <span class="brand-text">${name}<em>Invest Smarter</em></span>
     </a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
@@ -242,7 +242,7 @@ ${content}
   <div class="container footer-grid">
     <div class="footer-col footer-brand">
       <a class="brand" href="/">
-        <img class="brand-icon" src="/img/logo-icon.png" alt="" width="46" height="38">
+        <img class="brand-icon" src="/img/logo-icon.svg" alt="" width="46" height="38">
         <span class="brand-text">${name}<em>Invest Smarter</em></span>
       </a>
       <p>India's friendly gateway to the stock market, with research-backed guidance, a trading account in minutes, and a real human advisor for every investor.</p>
@@ -770,7 +770,7 @@ function adminShell(title, content, scripts, siteName) {
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css?v=5">
 <link rel="stylesheet" href="/css/admin.css?v=5">
-<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="admin-body">
 ${content}
