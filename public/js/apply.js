@@ -182,43 +182,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { COUNTRIE
     if (phoneInput) phoneInput.focus();
   }
 
-  /* The input shows national digits only, so the country detected from
-   * a pasted international number is remembered here; later edits of
-   * the national digits keep that country until a new dial code is
-   * pasted. */
+  /* The country is chosen by the user from the picker beside the field
+   * (India by default) and NEVER changes while typing. An earlier
+   * version guessed the country from the typed digits, which flipped
+   * the flag to Spain for Indian numbers starting with 34 and confused
+   * everyone. Only a pasted full international number (with a "+" or
+   * clearly longer than a national number) may switch the picker. */
   var phoneCountry = DEFAULT_COUNTRY;
+  var phonePicker = phoneWrap ? phoneWrap.querySelector('.phone-picker') : null;
+  var phoneMenu = phoneWrap ? phoneWrap.querySelector('.phone-menu') : null;
 
-  /** Read the field as { country, national }: a leading dial code in
-   * the raw value (re)detects the country; otherwise the digits are
-   * national digits of the remembered country. */
+  var PHONE_SAMPLES = {
+    IN: '98123 45678', PK: '316 0606651', BD: '1712 345678', NP: '981 2345678',
+    LK: '77 123 4567', AE: '50 123 4567', SA: '50 123 4567', QA: '5511 2233',
+    KW: '9911 2233', OM: '9911 2233', BH: '3311 2233', US: '212 555 0147',
+    GB: '7123 456 789', AU: '4 1234 5678', SG: '8123 4567', MY: '12 3456 7890',
+    ID: '812 3456 7890', PH: '912 345 6789', DE: '151 2345 6789', FR: '6 12 34 56 78',
+    IT: '312 345 6789', ES: '612 345 678', TR: '532 123 45 67', ZA: '82 123 4567'
+  };
+
+  /** The field's national digits under the SELECTED country: digits
+   * only, one trunk 0 dropped, capped at the country's maximum. */
   function readPhoneField() {
-    var str = String(phoneInput.value || '').trim();
-    var hasPlus = str.charAt(0) === '+';
-    var digits = str.replace(/\D/g, '');
-    var country = phoneCountry;
-    var national = digits;
-    var guess = detectCountry(digits);
-    if (guess !== FALLBACK_COUNTRY && hasPlus) {
-      country = guess;
-      national = digits.slice(guess.dial.length);
-    } else if (guess !== FALLBACK_COUNTRY &&
-        digits.length > maxNational(guess) &&
-        digits.length - guess.dial.length <= maxNational(guess)) {
-      country = guess;
-      national = digits.slice(guess.dial.length);
-    } else if (national.charAt(0) === '0') {
-      national = national.slice(1);
-    }
-    national = national.slice(0, maxNational(country));
-    phoneCountry = country;
-    return { country: country, national: national };
+    var digits = String(phoneInput.value || '').replace(/\D/g, '');
+    if (digits.charAt(0) === '0') digits = digits.slice(1);
+    return { country: phoneCountry, national: digits.slice(0, maxNational(phoneCountry)) };
   }
 
   /** The field's value as a full international string, for validation,
    * the review step and submission. */
   function fullPhoneValue() {
     var f = readPhoneField();
-    return '+' + f.country.dial + f.national;
+    return f.national ? '+' + f.country.dial + f.national : '';
   }
 
   /** The validatePhone result when the current value is invalid, else null. */
@@ -230,28 +225,99 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { COUNTRIE
 
   function syncPhoneUi() {
     if (!phoneInput) return;
-    var p = readPhoneField();
-    if (phoneCode) phoneCode.textContent = p.country.dial ? '+' + p.country.dial : '+';
-    if (phoneFlag && p.country.iso !== lastPhoneIso) {
-      lastPhoneIso = p.country.iso;
-      if (p.country.iso) {
-        phoneFlag.src = 'https://flagcdn.com/w80/' + p.country.iso.toLowerCase() + '.png';
-        phoneFlag.style.display = '';
-      } else {
-        phoneFlag.style.display = 'none';
-      }
+    if (phoneCode) phoneCode.textContent = '+' + phoneCountry.dial;
+    if (phoneFlag) {
+      phoneFlag.src = 'https://flagcdn.com/w80/' + phoneCountry.iso.toLowerCase() + '.png';
+      phoneFlag.style.display = '';
     }
+    var sample = PHONE_SAMPLES[phoneCountry.iso];
+    if (sample) phoneInput.placeholder = sample;
+  }
+
+  function setPhoneCountry(country) {
+    phoneCountry = country;
+    syncPhoneUi();
+    var f = readPhoneField();
+    phoneInput.value = groupDigits(f.national, country.groups);
+  }
+
+  function closePhoneMenu() {
+    if (phoneMenu) phoneMenu.hidden = true;
+    if (phonePicker) phonePicker.setAttribute('aria-expanded', 'false');
+  }
+
+  function buildPhoneMenu() {
+    if (!phoneMenu) return;
+    phoneMenu.innerHTML = '';
+    COUNTRIES.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'phone-menu-item';
+      b.setAttribute('role', 'option');
+      var img = document.createElement('img');
+      img.src = 'https://flagcdn.com/w80/' + c.iso.toLowerCase() + '.png';
+      img.alt = '';
+      img.width = 22;
+      img.loading = 'lazy';
+      var nm = document.createElement('span');
+      nm.className = 'pm-name';
+      nm.textContent = c.name;
+      var dl = document.createElement('span');
+      dl.className = 'pm-dial';
+      dl.textContent = '+' + c.dial;
+      b.appendChild(img);
+      b.appendChild(nm);
+      b.appendChild(dl);
+      b.addEventListener('click', function () {
+        setPhoneCountry(c);
+        closePhoneMenu();
+        phoneInput.focus();
+      });
+      phoneMenu.appendChild(b);
+    });
   }
 
   if (phoneInput) {
+    buildPhoneMenu();
+    if (phonePicker) {
+      phonePicker.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!phoneMenu) return;
+        if (phoneMenu.hidden) {
+          phoneMenu.hidden = false;
+          phonePicker.setAttribute('aria-expanded', 'true');
+        } else {
+          closePhoneMenu();
+        }
+      });
+    }
+    document.addEventListener('click', function (e) {
+      if (phoneWrap && !phoneWrap.contains(e.target)) closePhoneMenu();
+    });
     phoneInput.addEventListener('input', function () {
-      var f = readPhoneField();
-      var formatted = groupDigits(f.national, f.country.groups);
+      var rawStr = String(phoneInput.value || '');
+      var rawDigits = rawStr.replace(/\D/g, '');
+      var hadPlus = rawStr.trim().charAt(0) === '+';
+      var national;
+      if (hadPlus || rawDigits.length > maxNational(phoneCountry)) {
+        var p = parsePhone(rawStr);
+        if (p.country !== FALLBACK_COUNTRY) {
+          phoneCountry = p.country;
+          national = p.national;
+          syncPhoneUi();
+        } else {
+          national = rawDigits.slice(0, maxNational(phoneCountry));
+        }
+      } else {
+        national = rawDigits;
+        if (national.charAt(0) === '0') national = national.slice(1);
+        national = national.slice(0, maxNational(phoneCountry));
+      }
+      var formatted = groupDigits(national, phoneCountry.groups);
       if (formatted !== phoneInput.value) {
         phoneInput.value = formatted;
         try { phoneInput.setSelectionRange(formatted.length, formatted.length); } catch (e) { /* caret stays at end */ }
       }
-      syncPhoneUi();
       clearPhoneError();
     });
     syncPhoneUi();

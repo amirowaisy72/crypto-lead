@@ -317,10 +317,10 @@ function layout({ title, description, active, content, siteName, bodyClass = '',
   const initial = esc((siteName || 'S').trim().charAt(0).toUpperCase() || 'S');
   const pageTitle = `${esc(title)} | ${name}`;
   const ogImage = `${baseUrl}/img/og-image.png`;
-  const groupLink = String(whatsappGroupLink || '').trim();
-  const waButton = /^https?:\/\//i.test(groupLink)
-    ? `\n<a class="wa-float" href="${esc(groupLink)}" target="_blank" rel="noopener" aria-label="Join our WhatsApp learning community">${WHATSAPP_GLYPH}<span data-i18n="layout.joinCommunity">Join Community</span></a>`
-    : '';
+  /* No floating Join Community button: the owner wants the group link
+   * to appear ONLY on the apply success screen, so group members are
+   * people who actually applied, not random visitors. */
+  const waButton = '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -343,7 +343,7 @@ function layout({ title, description, active, content, siteName, bodyClass = '',
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>(function(){var t='dark';try{t=localStorage.getItem('stockedge-theme')||'dark';}catch(e){}if(t!=='light'){t='dark';}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('reveal-on');})();</script>
-<link rel="stylesheet" href="/css/style.css?v=12">
+<link rel="stylesheet" href="/css/style.css?v=13">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="${bodyClass}">
@@ -456,7 +456,7 @@ function fieldHtml(kind, name, label, opts = {}) {
     return `<div class="field field-wide"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><textarea id="f_${name}" name="${name}" rows="3" placeholder="${esc(opts.placeholder || '')}"${phKey}></textarea></div>`;
   }
   if (name === 'phone') {
-    return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><div class="phone-field"><img class="phone-flag" src="https://flagcdn.com/w80/in.png" alt="" width="24" onerror="this.style.display='none'"><span class="phone-code">+91</span><input id="f_${name}" name="${name}" type="${opts.type || 'tel'}" placeholder="${esc(opts.placeholder || '')}"${phKey}${opts.autocomplete ? ` autocomplete="${opts.autocomplete}"` : ''}${req}></div><p class="field-error" id="phoneError" hidden></p></div>`;
+    return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><div class="phone-field"><button type="button" class="phone-picker" aria-haspopup="listbox" aria-expanded="false" title="Choose your country"><img class="phone-flag" src="https://flagcdn.com/w80/in.png" alt="" width="24" onerror="this.style.display='none'"><span class="phone-code">+91</span><span class="phone-caret" aria-hidden="true">&#9662;</span></button><div class="phone-menu" role="listbox" hidden></div><input id="f_${name}" name="${name}" type="${opts.type || 'tel'}" placeholder="${esc(opts.placeholder || '')}"${phKey}${opts.autocomplete ? ` autocomplete="${opts.autocomplete}"` : ''}${req}></div><p class="field-error" id="phoneError" hidden></p></div>`;
   }
   if (name === 'age') {
     return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><input id="f_${name}" name="${name}" type="number" min="10" max="100" step="1" inputmode="numeric" placeholder="${esc(opts.placeholder || '')}"${phKey}${req}><p class="field-error" id="ageError" hidden></p></div>`;
@@ -466,7 +466,7 @@ function fieldHtml(kind, name, label, opts = {}) {
 
 const STEP1_FIELDS = () => [
   fieldHtml('input', 'fullName', 'Full name', { required: true, placeholder: 'e.g. Rahul Sharma', autocomplete: 'name', i18n: 'apply.f.fullName', i18nPh: 'apply.ph.fullName' }),
-  fieldHtml('input', 'phone', 'WhatsApp number', { required: true, type: 'tel', placeholder: '98XXXXXXXX', autocomplete: 'tel', i18n: 'apply.f.phone', i18nPh: 'apply.ph.phone' }),
+  fieldHtml('input', 'phone', 'WhatsApp number', { required: true, type: 'tel', placeholder: '98123 45678', autocomplete: 'tel', i18n: 'apply.f.phone', i18nPh: 'apply.ph.phone' }),
   fieldHtml('input', 'email', 'Email address', { type: 'email', placeholder: 'you@example.com', autocomplete: 'email', i18n: 'apply.f.email', i18nPh: 'apply.ph.email' }),
   fieldHtml('input', 'city', 'City', { placeholder: 'e.g. Mumbai', autocomplete: 'address-level2', i18n: 'apply.f.city', i18nPh: 'apply.ph.city' }),
   fieldHtml('input', 'age', 'Age', { required: true, placeholder: 'e.g. 24', i18n: 'apply.f.age', i18nPh: 'apply.ph.age' }),
@@ -590,7 +590,7 @@ function applyPageHtml(style, siteName) {
   </div>
 </section>
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/apply.js?v=8"></script>`;
+<script src="/js/apply.js?v=9"></script>`;
 }
 
 /* ---------------------------------------------------- round-robin pick */
@@ -1142,7 +1142,7 @@ function adminShell(title, content, scripts, siteName) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=12">
+<link rel="stylesheet" href="/css/style.css?v=13">
 <link rel="stylesheet" href="/css/admin.css?v=10">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
