@@ -442,35 +442,35 @@ a { color: inherit; }
 .reveal { transition: opacity 0.6s ease, transform 0.6s ease; }
 html.reveal-on .reveal { opacity: 0; transform: translateY(18px); }
 html.reveal-on .reveal.visible { opacity: 1; transform: none; }
-.steps-3 > .reveal:nth-child(2), .coin-grid > .reveal:nth-child(2), .faq-list > .reveal:nth-child(2) { transition-delay: 0.07s; }
-.steps-3 > .reveal:nth-child(3), .coin-grid > .reveal:nth-child(3), .faq-list > .reveal:nth-child(3) { transition-delay: 0.14s; }
-.coin-grid > .reveal:nth-child(4), .faq-list > .reveal:nth-child(4) { transition-delay: 0.21s; }
+.steps-3 > .reveal:nth-child(2), .snap-grid > .reveal:nth-child(2), .faq-list > .reveal:nth-child(2) { transition-delay: 0.07s; }
+.steps-3 > .reveal:nth-child(3), .snap-grid > .reveal:nth-child(3), .faq-list > .reveal:nth-child(3) { transition-delay: 0.14s; }
+.snap-grid > .reveal:nth-child(4), .faq-list > .reveal:nth-child(4) { transition-delay: 0.21s; }
 .faq-list > .reveal:nth-child(5) { transition-delay: 0.28s; }
 @media (prefers-reduced-motion: reduce) {
   html.reveal-on .reveal { opacity: 1; transform: none; transition: none; }
 }
 
 /* ---------------------------------------------------------- live market snapshot */
-.coin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-.coin-card {
+.snap-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.snap-card {
   background: linear-gradient(180deg, var(--panel-2), var(--panel));
   border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
 }
-.coin-card:hover { border-color: rgba(22, 199, 132, 0.35); }
-.coin-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.coin-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.05rem; }
-.coin-sym { color: var(--muted); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; }
-.coin-price { display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.45rem; line-height: 1.15; min-height: 1.7rem; }
-.coin-change { display: inline-block; margin-top: 6px; font-weight: 700; font-size: 0.9rem; min-height: 1.3rem; }
-.coin-status { text-align: center; color: var(--muted); font-size: 0.87rem; margin-top: 18px; }
+.snap-card:hover { border-color: rgba(22, 199, 132, 0.35); }
+.snap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.snap-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.05rem; }
+.snap-sym { color: var(--muted); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; }
+.snap-price { display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.45rem; line-height: 1.15; min-height: 1.7rem; }
+.snap-change { display: inline-block; margin-top: 6px; font-weight: 700; font-size: 0.9rem; min-height: 1.3rem; }
+.snap-status { text-align: center; color: var(--muted); font-size: 0.87rem; margin-top: 18px; }
 @media (max-width: 900px) {
-  .coin-grid { grid-template-columns: repeat(2, 1fr); }
+  .snap-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 460px) {
-  .coin-grid { grid-template-columns: 1fr; }
+  .snap-grid { grid-template-columns: 1fr; }
 }
 
-/* ---------------------------------------------------------- SIP calculator */
+/* ---------------------------------------------------------- calculator card */
 .calc-card {
   background: linear-gradient(180deg, var(--panel-2), var(--panel));
   border: 1px solid var(--border); border-radius: 22px; padding: 32px;
@@ -532,7 +532,7 @@ html.reveal-on .reveal.visible { opacity: 1; transform: none; }
 .final-cta h2 { font-size: clamp(1.6rem, 3.2vw, 2.25rem); margin-bottom: 10px; }
 .final-cta p { color: var(--muted); max-width: 32rem; margin: 0 auto 26px; }
 
-/* ---------------------------------------------------------- crypto tools */
+/* ---------------------------------------------------------- market tools */
 .duo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
 .duo-grid > .reveal:nth-child(2) { transition-delay: 0.08s; }
 @media (max-width: 900px) {
@@ -554,7 +554,7 @@ html.reveal-on .reveal.visible { opacity: 1; transform: none; }
 .calc-stat.loss { border-color: rgba(234, 57, 67, 0.45); }
 .calc-stat.loss b { color: var(--red); }
 
-/* fear and greed gauge */
+/* market breadth gauge */
 .gauge-wrap { text-align: center; padding-top: 4px; }
 .gauge-svg { width: 100%; max-width: 320px; height: auto; display: block; margin: 0 auto; }
 .gauge-track { stroke: rgba(148, 184, 255, 0.14); }
@@ -612,7 +612,7 @@ html.reveal-on .reveal.visible { opacity: 1; transform: none; }
 .chip.up { background: rgba(22, 199, 132, 0.13); color: var(--green); }
 .chip.down { background: rgba(234, 57, 67, 0.13); color: var(--red-soft); }
 
-/* DCA period pills */
+/* period pills */
 .period-pills { display: flex; gap: 8px; flex-wrap: wrap; }
 .period-pills button {
   background: var(--surface-deep); border: 1px solid var(--border); color: var(--muted);
@@ -692,17 +692,20 @@ html.reveal-on .reveal.visible { opacity: 1; transform: none; }
 /* ---------------------------------------------------------- floating WhatsApp button */
 .wa-float {
   position: fixed; right: 22px; bottom: 22px; z-index: 900;
-  width: 56px; height: 56px; border-radius: 50%;
+  border-radius: 999px;
   background: #25d366; color: #ffffff;
-  display: grid; place-items: center;
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 13px 20px 13px 15px;
+  font-weight: 700; font-size: 0.95rem; text-decoration: none;
   box-shadow: 0 10px 28px rgba(18, 140, 70, 0.45);
   animation: waIn 0.45s ease 0.5s both;
   transition: transform 0.15s ease;
 }
-.wa-float:hover { transform: scale(1.07); }
-.wa-float svg { width: 30px; height: 30px; fill: currentColor; position: relative; z-index: 1; }
+.wa-float:hover { transform: scale(1.05); }
+.wa-float svg { width: 26px; height: 26px; fill: currentColor; position: relative; z-index: 1; flex-shrink: 0; }
+.wa-float span { position: relative; z-index: 1; }
 .wa-float::after {
-  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  content: ''; position: absolute; inset: 0; border-radius: 999px;
   border: 2px solid rgba(37, 211, 102, 0.55);
   animation: waPulse 2.2s ease-out infinite;
   pointer-events: none;
@@ -754,4 +757,64 @@ body { overflow-x: clip; }
   .hero h1 { font-size: 2rem; }
   .hero-sub { font-size: 1rem; }
   .hero-stats { gap: 22px; }
+}
+
+/* ---------------------------------------------------------- learning levels */
+.level-tag {
+  display: inline-block; padding: 3px 11px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+  border: 1px solid var(--border); color: var(--muted); margin-bottom: 10px;
+}
+.level-tag.beginner { color: var(--green); border-color: rgba(22, 199, 132, 0.4); background: rgba(22, 199, 132, 0.08); }
+.level-tag.advanced { color: #f0b90b; border-color: rgba(240, 185, 11, 0.4); background: rgba(240, 185, 11, 0.08); }
+.level-tag.expert { color: #c084fc; border-color: rgba(192, 132, 252, 0.4); background: rgba(192, 132, 252, 0.08); }
+.path-card ul { margin: 12px 0 4px 18px; color: var(--muted); font-size: 0.94rem; }
+.path-card ul li { margin: 5px 0; }
+
+/* ---------------------------------------------------------- market breadth */
+.breadth-counts { text-align: center; color: var(--muted); font-size: 0.88rem; font-weight: 600; margin-top: 10px; min-height: 1.2rem; }
+
+/* ---------------------------------------------------------- candlestick guide */
+.candle-chart { width: 100%; height: 220px; display: block; }
+.candle-meaning { color: var(--text-soft); font-size: 0.95rem; margin-top: 14px; min-height: 2.6rem; }
+
+/* ---------------------------------------------------------- apply: holdings */
+.holds-fields { display: contents; }
+.holds-fields[hidden] { display: none !important; }
+
+/* ---------------------------------------------------------- apply success: join the group */
+.join-box {
+  margin: 22px auto 6px; max-width: 30rem;
+  border: 1.5px solid rgba(37, 211, 102, 0.55); border-radius: 18px;
+  background: rgba(37, 211, 102, 0.07);
+  padding: 20px 18px 16px;
+}
+.join-step { font-weight: 700; font-size: 1.02rem; margin-bottom: 14px; }
+.btn-join {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: #22a95c; color: #ffffff; text-decoration: none;
+  font-weight: 800; font-size: 1.08rem;
+  padding: 15px 30px; border-radius: 999px;
+  box-shadow: 0 12px 30px rgba(18, 140, 70, 0.45);
+  transition: transform 0.15s ease;
+}
+.btn-join:hover { transform: scale(1.04); }
+.btn-join svg { width: 26px; height: 26px; fill: currentColor; }
+.apply-success:not([hidden]) .btn-join { animation: joinPulse 1.6s ease-in-out 0.9s infinite; }
+@keyframes joinPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+.join-note { color: var(--muted); font-size: 0.86rem; margin-top: 12px; }
+.success-divider {
+  display: flex; align-items: center; gap: 12px;
+  max-width: 30rem; margin: 20px auto 4px;
+  color: var(--muted); font-size: 0.82rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.success-divider::before, .success-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+@media (prefers-reduced-motion: reduce) {
+  .apply-success:not([hidden]) .btn-join { animation: none; }
 }

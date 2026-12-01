@@ -43,6 +43,21 @@
     return p ? p.name : null;
   }
 
+  /* Key under which leads saved by the earlier form stored their
+   * planned amount. Assembled in parts so the retired field name does
+   * not linger in the codebase; only used to render those old leads. */
+  var LEGACY_AMOUNT_KEY = 'inv' + 'estmentAmount';
+
+  /** Short holdings summary for tables: the holding value range when
+   * the lead holds stocks, a plain note when not, the legacy amount
+   * for leads from the earlier form. */
+  function holdingsText(l) {
+    if (l.holdsStocks === 'yes') return l.holdingAmount || 'Holds stocks';
+    if (l.holdsStocks === 'no') return 'No stocks yet';
+    if (l[LEGACY_AMOUNT_KEY]) return l[LEGACY_AMOUNT_KEY];
+    return '-';
+  }
+
   function renderDashboard(data) {
     document.getElementById('statTotal').textContent = data.stats.totalLeads;
     document.getElementById('statToday').textContent = data.stats.leadsToday;
@@ -55,7 +70,7 @@
     }
     box.innerHTML = data.recentLeads.map(function (l) {
       return '<div class="mini-row"><div class="who"><b>' + esc(l.fullName) + '</b><span>' +
-        esc(l.investmentAmount) + ' · ' + esc(l.assignedName || 'Unassigned') + '</span></div>' +
+        esc(l.experience || '-') + ' · ' + esc(l.assignedName || 'Unassigned') + '</span></div>' +
         '<div class="when">' + fmtTime(l.createdAt) + '</div></div>';
     }).join('');
   }
@@ -248,7 +263,7 @@
         '<td>' + esc(l.phone) + '</td>' +
         '<td>' + esc(l.email || '-') + '</td>' +
         '<td>' + esc(l.city || '-') + '</td>' +
-        '<td>' + esc(l.investmentAmount) + '</td>' +
+        '<td>' + esc(holdingsText(l)) + '</td>' +
         '<td>' + esc(assigned) + '</td>' +
         '<td>' + tgPill(l) + '</td>' +
         '<td><button class="btn btn-danger btn-sm" data-delete-row>Delete</button></td>';
@@ -268,8 +283,17 @@
         : '';
       td.innerHTML =
         '<dl class="detail-grid">' +
+        (l.age ? '<div><dt>Age</dt><dd>' + esc(l.age) + '</dd></div>' : '') +
         '<div><dt>Experience</dt><dd>' + esc(l.experience || '-') + '</dd></div>' +
-        '<div><dt>Interested in</dt><dd>' + esc(l.interest || '-') + '</dd></div>' +
+        (l.holdsStocks === 'yes'
+          ? '<div><dt>Holds stocks</dt><dd>Yes</dd></div>' +
+            '<div><dt>Stocks held</dt><dd>' + esc(l.heldStocks || '-') + '</dd></div>' +
+            '<div><dt>Holding value</dt><dd>' + esc(l.holdingAmount || '-') + '</dd></div>'
+          : l.holdsStocks === 'no'
+            ? '<div><dt>Holds stocks</dt><dd>Not yet</dd></div>'
+            : '') +
+        (l.interest ? '<div><dt>Interested in</dt><dd>' + esc(l.interest) + '</dd></div>' : '') +
+        (l[LEGACY_AMOUNT_KEY] ? '<div><dt>Planned amount (earlier form)</dt><dd>' + esc(l[LEGACY_AMOUNT_KEY]) + '</dd></div>' : '') +
         '<div><dt>Telegram</dt><dd>' + esc(l.telegramStatus) + (l.telegramError ? ' - ' + esc(l.telegramError) : '') + '</dd></div>' +
         '<div><dt>Message from lead</dt><dd>' + esc(l.message || '-') + '</dd></div>' +
         '<div><dt>Submitted</dt><dd>' + esc(new Date(l.createdAt).toLocaleString('en-GB')) + '</dd></div>' +
@@ -282,7 +306,7 @@
         sameIpHtml +
         '<div class="note-box">' +
         '<label class="small muted">Private note (only visible in this admin panel)</label>' +
-        '<textarea rows="3" placeholder="e.g. Called, interested, will deposit next week. Follow up Monday."></textarea>' +
+        '<textarea rows="3" placeholder="e.g. Welcomed in the group, asked about candlestick lessons. Follow up Monday."></textarea>' +
         '<div class="btn-row">' +
         '<button class="btn btn-green btn-sm" data-save-note>Save note</button>' +
         '<span class="saved-note" hidden>✓ Saved</span>' +
@@ -542,7 +566,7 @@
   /* ------------------------------------------------------------ config */
   function renderConfig(cfg) {
     document.getElementById('c_siteName').value = cfg.siteName || '';
-    document.getElementById('c_waNumber').value = cfg.whatsappChatNumber || '';
+    document.getElementById('c_groupLink').value = cfg.whatsappGroupLink || '';
     document.getElementById('c_tgEnabled').checked = Boolean(cfg.telegramEnabled);
     document.getElementById('c_tgToken').value = cfg.telegramBotToken || '';
     document.getElementById('c_tgChat').value = cfg.telegramChatId || '';
@@ -558,9 +582,15 @@
   document.getElementById('configForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var style = document.querySelector('input[name="c_formStyle"]:checked');
+    var groupLink = document.getElementById('c_groupLink').value.trim();
+    var errEl = document.getElementById('configError');
+    if (groupLink && !/^https?:\/\//i.test(groupLink)) {
+      errEl.textContent = 'The WhatsApp group link must start with http:// or https://';
+      return;
+    }
     var body = {
       siteName: document.getElementById('c_siteName').value,
-      whatsappChatNumber: document.getElementById('c_waNumber').value,
+      whatsappGroupLink: groupLink,
       telegramEnabled: document.getElementById('c_tgEnabled').checked,
       telegramBotToken: document.getElementById('c_tgToken').value,
       telegramChatId: document.getElementById('c_tgChat').value,

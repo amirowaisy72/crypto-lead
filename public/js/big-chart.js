@@ -1,8 +1,7 @@
-/* Big live Bitcoin chart (homepage feature section).
-   Real market data only, from Binance public klines (no API key):
-   https://data-api.binance.vision
-   Ranges switch the kline interval; the active range polls every
-   10 seconds. Same neon glow language as the hero chart. */
+/* Big live NIFTY 50 chart (homepage feature section).
+   Real market data only, from the site's own /api/market/chart
+   endpoint. Ranges switch the server range; the active range polls
+   every 30 seconds. Same neon glow language as the hero chart. */
 (function () {
   'use strict';
 
@@ -16,23 +15,17 @@
   if (!priceEl || !canvas || !canvas.getContext) return;
   var ctx = canvas.getContext('2d');
 
-  var REST_BASE = 'https://data-api.binance.vision';
   var GREEN = '#16c784';
   var RED = '#ea3943';
-  var RANGES = {
-    '1H': { interval: '1m', limit: 60 },
-    '24H': { interval: '15m', limit: 96 },
-    '7D': { interval: '1h', limit: 168 },
-    '1M': { interval: '4h', limit: 180 }
-  };
+  var RANGES = { '1d': 1, '5d': 1, '1mo': 1, '6mo': 1 };
 
-  var activeRange = '24H';
-  var points = []; // [{ t: openTimeMs, c: closePrice }]
+  var activeRange = '1d';
+  var points = []; // [{ t, c }]
   var gotData = false;
   var hoverIdx = -1;
 
-  function fmtUSD(n) {
-    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function fmtINR(n) {
+    return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   function setChange(pct) {
@@ -85,8 +78,8 @@
     ctx.fillStyle = muted;
     ctx.font = '600 11px Inter, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(fmtUSD(max - pad), 2, 14);
-    ctx.fillText(fmtUSD(min + pad), 2, h - 6);
+    ctx.fillText(fmtINR(max - pad), 2, 14);
+    ctx.fillText(fmtINR(min + pad), 2, h - 6);
 
     // area fill
     var grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -165,7 +158,7 @@
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#ffffff';
       ctx.stroke();
-      var label = fmtUSD(points[hoverIdx].c);
+      var label = fmtINR(points[hoverIdx].c);
       ctx.font = '700 12px Space Grotesk, sans-serif';
       var tw = ctx.measureText(label).width;
       var boxW = tw + 16;
@@ -182,13 +175,15 @@
     }
   }
 
-  function applyKlines(rows) {
-    if (!rows || !rows.length) return;
-    points = rows.map(function (k) { return { t: k[0], c: parseFloat(k[4]) }; });
-    var first = points[0].c;
+  function applyChart(data) {
+    if (!data || !data.ok || !data.points || data.points.length < 2) throw new Error('no chart');
+    points = data.points;
     var last = points[points.length - 1].c;
-    priceEl.textContent = fmtUSD(last);
-    setChange(first > 0 ? ((last - first) / first) * 100 : 0);
+    var base = (typeof data.previousClose === 'number' && data.previousClose > 0)
+      ? data.previousClose
+      : points[0].c;
+    priceEl.textContent = fmtINR(last);
+    setChange(base > 0 ? ((last - base) / base) * 100 : 0);
     if (!gotData) {
       gotData = true;
       card.classList.remove('loading');
@@ -199,14 +194,13 @@
   }
 
   function loadRange(range) {
-    var cfg = RANGES[range];
-    var url = REST_BASE + '/api/v3/klines?symbol=BTCUSDT&interval=' + cfg.interval + '&limit=' + cfg.limit;
+    var url = '/api/market/chart?symbol=' + encodeURIComponent('^NSEI') + '&range=' + encodeURIComponent(range);
     return fetch(url)
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
-      .then(applyKlines);
+      .then(applyChart);
   }
 
   var buttons = card.querySelectorAll('.range-btn');
@@ -252,6 +246,6 @@
   }, 12000);
   setInterval(function () {
     loadRange(activeRange).catch(function () { /* keep last good state */ });
-  }, 10000);
+  }, 30000);
   window.addEventListener('resize', draw);
 })();

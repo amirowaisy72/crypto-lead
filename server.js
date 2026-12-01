@@ -44,6 +44,7 @@ const DEFAULT_CONFIG = {
   telegramChatId: '',
   formStyle: 'single', // 'single' | 'steps'
   whatsappChatNumber: '',
+  whatsappGroupLink: '',
 };
 
 async function getConfig() {
@@ -281,16 +282,12 @@ const VIEWS = path.join(__dirname, 'views');
 const TICKER_ITEMS = [
   ['NIFTY 50', '26,178.70', '+0.62%'],
   ['SENSEX', '85,762.40', '+0.58%'],
+  ['BANK NIFTY', '64,512.85', '+0.81%'],
   ['RELIANCE', '2,986.15', '+1.24%'],
-  ['TCS', '3,142.60', '-0.38%'],
   ['HDFCBANK', '984.35', '+0.87%'],
+  ['TCS', '3,142.60', '-0.38%'],
   ['INFY', '1,548.90', '+1.63%'],
   ['SBIN', '952.75', '-0.52%'],
-  ['TATAMOTORS', '712.40', '+2.08%'],
-  ['ICICIBANK', '1,382.20', '+0.44%'],
-  ['BHARTIARTL', '1,924.55', '+0.91%'],
-  ['ITC', '418.65', '-0.27%'],
-  ['TATASTEEL', '168.45', '+1.37%'],
 ];
 
 function tickerStrip() {
@@ -313,25 +310,16 @@ function baseUrlFor(req) {
   return host ? `${proto}://${host}` : '';
 }
 
-/** Digits for a wa.me link, or '' when the saved number is not usable. */
-function waChatDigits(raw) {
-  let d = String(raw || '').replace(/\D/g, '');
-  if (/^[6-9]\d{9}$/.test(d)) d = '91' + d;               // bare Indian mobile
-  else if (/^0[6-9]\d{9}$/.test(d)) d = '91' + d.slice(1);
-  return d.length >= 10 && d.length <= 15 ? d : '';
-}
-
 const WHATSAPP_GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
 
-function layout({ title, description, active, content, siteName, bodyClass = '', baseUrl = '', whatsappChatNumber = '' }) {
+function layout({ title, description, active, content, siteName, bodyClass = '', baseUrl = '', whatsappGroupLink = '' }) {
   const name = esc(siteName || DEFAULT_CONFIG.siteName);
   const initial = esc((siteName || 'S').trim().charAt(0).toUpperCase() || 'S');
   const pageTitle = `${esc(title)} | ${name}`;
   const ogImage = `${baseUrl}/img/og-image.png`;
-  const waDigits = waChatDigits(whatsappChatNumber);
-  const waText = encodeURIComponent(`Hi, I want to know more about ${siteName || DEFAULT_CONFIG.siteName}.`);
-  const waButton = waDigits
-    ? `\n<a class="wa-float" href="https://wa.me/${waDigits}?text=${waText}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${WHATSAPP_GLYPH}</a>`
+  const groupLink = String(whatsappGroupLink || '').trim();
+  const waButton = /^https?:\/\//i.test(groupLink)
+    ? `\n<a class="wa-float" href="${esc(groupLink)}" target="_blank" rel="noopener" aria-label="Join our WhatsApp learning community">${WHATSAPP_GLYPH}<span data-i18n="layout.joinCommunity">Join Community</span></a>`
     : '';
   return `<!DOCTYPE html>
 <html lang="en">
@@ -355,7 +343,7 @@ function layout({ title, description, active, content, siteName, bodyClass = '',
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>(function(){var t='dark';try{t=localStorage.getItem('stockedge-theme')||'dark';}catch(e){}if(t!=='light'){t='dark';}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('reveal-on');})();</script>
-<link rel="stylesheet" href="/css/style.css?v=11">
+<link rel="stylesheet" href="/css/style.css?v=12">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="${bodyClass}">
@@ -364,7 +352,7 @@ ${tickerStrip()}
   <div class="container header-inner">
     <a class="brand" href="/" aria-label="${name} - home">
       <img class="brand-icon" src="/img/logo-icon.svg" alt="" width="46" height="38">
-      <span class="brand-text">${name}<em data-i18n="layout.tagline">Invest Smarter</em></span>
+      <span class="brand-text">${name}<em data-i18n="layout.tagline">Learn Smarter</em></span>
     </a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -393,10 +381,10 @@ ${content}
     <div class="footer-col footer-brand">
       <a class="brand" href="/">
         <img class="brand-icon" src="/img/logo-icon.svg" alt="" width="46" height="38">
-        <span class="brand-text">${name}<em data-i18n="layout.tagline">Invest Smarter</em></span>
+        <span class="brand-text">${name}<em data-i18n="layout.tagline">Learn Smarter</em></span>
       </a>
-      <p data-i18n="footer.about">India's friendly gateway to the stock market, with research-backed guidance, a trading account in minutes, and a real human advisor for every investor.</p>
-      <p class="footer-note" data-i18n="footer.risk">Investments are subject to market risk. Past performance is not a guarantee of future returns.</p>
+      <p data-i18n="footer.about">India's friendly place to learn the stock market, free for everyone: simple lessons, live chart practice and a community that learns together, from beginner to expert.</p>
+      <p class="footer-note" data-i18n="footer.risk">StockEdge is a learning community. We only teach the stock market. We never manage money, open accounts, or tell anyone what to buy or sell. Trading in the stock market carries risk; learn carefully and decide for yourself.</p>
     </div>
     <div class="footer-col">
       <h4 data-i18n="footer.explore">Explore</h4>
@@ -407,29 +395,29 @@ ${content}
       <a href="/apply" data-i18n="cta.apply">Apply Now</a>
     </div>
     <div class="footer-col">
-      <h4 data-i18n="footer.servicesH">Services</h4>
-      <a href="/services#account" data-i18n="footer.svc.account">Trading Account</a>
-      <a href="/services#advisory" data-i18n="footer.svc.advisory">Investment Advisory</a>
-      <a href="/services#portfolio" data-i18n="footer.svc.portfolio">Portfolio Management</a>
-      <a href="/services#research" data-i18n="footer.svc.research">Research &amp; Signals</a>
+      <h4 data-i18n="footer.servicesH">Learn</h4>
+      <a href="/services#basics" data-i18n="footer.svc.basics">Stock Market Basics</a>
+      <a href="/services#technical" data-i18n="footer.svc.technical">Technical Analysis</a>
+      <a href="/services#fno" data-i18n="footer.svc.fno">Futures and Options</a>
+      <a href="/services#risk" data-i18n="footer.svc.risk">Risk Management</a>
     </div>
     <div class="footer-col">
       <h4 data-i18n="footer.legal">Legal</h4>
       <a href="/privacy" data-i18n="footer.privacy">Privacy Policy</a>
       <a href="/terms" data-i18n="footer.terms">Terms &amp; Conditions</a>
-      <p class="footer-note" data-i18n="footer.legalNote">Your details are only used to contact you about our services. Never sold, never spammed.</p>
+      <p class="footer-note" data-i18n="footer.legalNote">Your details are only used to run the learning community and reply to you. Never sold, never spammed.</p>
     </div>
   </div>
   <div class="footer-bottom">
     <div class="container footer-bottom-inner">
       <span>© <span id="year">2026</span> ${name}. <span data-i18n="footer.rights">All rights reserved.</span></span>
-      <span class="footer-bottom-reg" data-i18n="footer.reg">STOCK MARKET INVESTING SERVICES · INDIA</span>
+      <span class="footer-bottom-reg" data-i18n="footer.reg">FREE STOCK MARKET LEARNING · INDIA</span>
     </div>
   </div>
 </footer>${waButton}
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/i18n.js?v=2"></script>
-<script src="/js/main.js?v=6"></script>
+<script src="/js/i18n.js?v=3"></script>
+<script src="/js/main.js?v=7"></script>
 </body>
 </html>`;
 }
@@ -440,22 +428,14 @@ async function view(req, res, file, opts) {
 }
 
 /* --------------------------------------------------------- apply form */
-const AMOUNT_RANGES = [
-  'Under ₹100,000',
-  '₹100,000 - ₹500,000',
-  '₹500,000 - ₹1,000,000',
-  '₹1,000,000 - ₹5,000,000',
-  'Above ₹5,000,000',
+const HOLDING_RANGES = [
+  'Under ₹10,000',
+  '₹10,000 - ₹50,000',
+  '₹50,000 - ₹2,00,000',
+  '₹2,00,000 - ₹10,00,000',
+  'Above ₹10,00,000',
 ];
 const EXPERIENCE_LEVELS = ['Beginner', 'Some experience', 'Experienced'];
-const INTERESTS = [
-  'Stock Trading Account',
-  'Investment Advisory',
-  'Portfolio Management',
-  'Research & Signals',
-  'Mutual Funds',
-  'Not sure yet, guide me',
-];
 
 function fieldHtml(kind, name, label, opts = {}) {
   const req = opts.required ? ' required' : '';
@@ -465,8 +445,9 @@ function fieldHtml(kind, name, label, opts = {}) {
   if (kind === 'select') {
     const options = ['<option value="" data-i18n="apply.select">Select…</option>']
       .concat(opts.options.map((o, i) => {
+        const value = opts.optionValues ? opts.optionValues[i] : o;
         const ok = opts.optionKeys && opts.optionKeys[i] ? ` data-i18n="${opts.optionKeys[i]}"` : '';
-        return `<option value="${esc(o)}"${ok}>${esc(o)}</option>`;
+        return `<option value="${esc(value)}"${ok}>${esc(o)}</option>`;
       }))
       .join('');
     return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><select id="f_${name}" name="${name}"${req}>${options}</select></div>`;
@@ -477,6 +458,9 @@ function fieldHtml(kind, name, label, opts = {}) {
   if (name === 'phone') {
     return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><div class="phone-field"><img class="phone-flag" src="https://flagcdn.com/w80/in.png" alt="" width="24" onerror="this.style.display='none'"><span class="phone-code">+91</span><input id="f_${name}" name="${name}" type="${opts.type || 'tel'}" placeholder="${esc(opts.placeholder || '')}"${phKey}${opts.autocomplete ? ` autocomplete="${opts.autocomplete}"` : ''}${req}></div><p class="field-error" id="phoneError" hidden></p></div>`;
   }
+  if (name === 'age') {
+    return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><input id="f_${name}" name="${name}" type="number" min="10" max="100" step="1" inputmode="numeric" placeholder="${esc(opts.placeholder || '')}"${phKey}${req}><p class="field-error" id="ageError" hidden></p></div>`;
+  }
   return `<div class="field"><label for="f_${name}"><span${labelKey}>${label}</span>${reqMark}</label><input id="f_${name}" name="${name}" type="${opts.type || 'text'}" placeholder="${esc(opts.placeholder || '')}"${phKey}${opts.autocomplete ? ` autocomplete="${opts.autocomplete}"` : ''}${req}></div>`;
 }
 
@@ -485,25 +469,29 @@ const STEP1_FIELDS = () => [
   fieldHtml('input', 'phone', 'WhatsApp number', { required: true, type: 'tel', placeholder: '98XXXXXXXX', autocomplete: 'tel', i18n: 'apply.f.phone', i18nPh: 'apply.ph.phone' }),
   fieldHtml('input', 'email', 'Email address', { type: 'email', placeholder: 'you@example.com', autocomplete: 'email', i18n: 'apply.f.email', i18nPh: 'apply.ph.email' }),
   fieldHtml('input', 'city', 'City', { placeholder: 'e.g. Mumbai', autocomplete: 'address-level2', i18n: 'apply.f.city', i18nPh: 'apply.ph.city' }),
+  fieldHtml('input', 'age', 'Age', { required: true, placeholder: 'e.g. 24', i18n: 'apply.f.age', i18nPh: 'apply.ph.age' }),
 ].join('\n');
 
 const STEP2_FIELDS = () => [
-  fieldHtml('select', 'investmentAmount', 'Planned investment amount', {
-    required: true, options: AMOUNT_RANGES, i18n: 'apply.f.amount',
-    optionKeys: ['apply.amount.under', 'apply.amount.1to5', 'apply.amount.5to10', 'apply.amount.10to50', 'apply.amount.above'],
-  }),
-  fieldHtml('select', 'experience', 'Trading experience', {
+  fieldHtml('select', 'experience', 'Your experience level', {
     options: EXPERIENCE_LEVELS, i18n: 'apply.f.experience',
     optionKeys: ['apply.exp.beginner', 'apply.exp.some', 'apply.exp.experienced'],
   }),
-  fieldHtml('select', 'interest', 'I am interested in', {
-    options: INTERESTS, i18n: 'apply.f.interest',
-    optionKeys: ['apply.interest.account', 'apply.interest.advisory', 'apply.interest.portfolio', 'apply.interest.research', 'apply.interest.mutual', 'apply.interest.unsure'],
+  fieldHtml('select', 'holdsStocks', 'Do you hold any stocks right now?', {
+    required: true, options: ['Yes, I hold some stocks', 'Not yet'], optionValues: ['yes', 'no'], i18n: 'apply.f.holds',
+    optionKeys: ['apply.holds.yes', 'apply.holds.no'],
   }),
+  '<div class="holds-fields" id="holdsFields" hidden>',
+  fieldHtml('input', 'heldStocks', 'Which stock or stocks do you hold?', { required: true, placeholder: 'e.g. Reliance, SBI', i18n: 'apply.f.heldStocks', i18nPh: 'apply.ph.heldStocks' }),
+  fieldHtml('select', 'holdingAmount', 'Approx. total value', {
+    required: true, options: HOLDING_RANGES, i18n: 'apply.f.holdingAmount',
+    optionKeys: ['apply.hold.under', 'apply.hold.10to50k', 'apply.hold.50to2l', 'apply.hold.2to10l', 'apply.hold.above'],
+  }),
+  '</div>',
 ].join('\n');
 
 const MESSAGE_FIELD = () =>
-  fieldHtml('textarea', 'message', 'Anything we should know? (optional)', { placeholder: 'Your goals, questions, preferred time to talk…', i18n: 'apply.f.message', i18nPh: 'apply.ph.message' });
+  fieldHtml('textarea', 'message', 'Anything we should know? (optional)', { placeholder: 'Topics you want to learn, questions…', i18n: 'apply.f.message', i18nPh: 'apply.ph.message' });
 
 function applyFormHtml(style) {
   if (style === 'steps') {
@@ -512,7 +500,7 @@ function applyFormHtml(style) {
   <ol class="steps-bar">
     <li class="step-dot active" data-dot="1"><span>1</span><em data-i18n="apply.step.personal">Personal details</em></li>
     <li class="step-line"></li>
-    <li class="step-dot" data-dot="2"><span>2</span><em data-i18n="apply.step.profile">Investment profile</em></li>
+    <li class="step-dot" data-dot="2"><span>2</span><em data-i18n="apply.step.profile">Your experience</em></li>
     <li class="step-line"></li>
     <li class="step-dot" data-dot="3"><span>3</span><em data-i18n="apply.step.review">Review &amp; submit</em></li>
   </ol>
@@ -526,7 +514,7 @@ function applyFormHtml(style) {
     </div>
   </section>
   <section class="wizard-step" data-step="2">
-    <h3 data-i18n="apply.wiz.profile">Your investment profile</h3>
+    <h3 data-i18n="apply.wiz.profile">Your experience</h3>
     <div class="form-grid">${STEP2_FIELDS()}</div>
     <p class="form-error" data-error></p>
     <div class="wizard-nav">
@@ -555,7 +543,7 @@ function applyFormHtml(style) {
   </div>
   <p class="form-error" data-error></p>
   <button type="submit" class="btn btn-green btn-big" data-submit data-i18n="apply.submit">Submit Application</button>
-  <p class="form-fineprint" data-i18n="apply.fineprint">By submitting, you agree to be contacted about our investment services. No spam, ever.</p>
+  <p class="form-fineprint" data-i18n="apply.fineprint">By submitting, you agree to be contacted about the learning community. No spam, ever.</p>
 </form>`;
 }
 
@@ -563,9 +551,9 @@ function applyPageHtml(style, siteName) {
   const name = esc(siteName || DEFAULT_CONFIG.siteName);
   return `<section class="page-hero">
   <div class="container">
-    <p class="eyebrow" data-i18n="apply.eyebrow">Start investing today</p>
+    <p class="eyebrow" data-i18n="apply.eyebrow">Learn the stock market, free</p>
     <h1 data-i18n="apply.title">Apply in under a minute</h1>
-    <p class="page-hero-sub" data-i18n="apply.sub">Tell us a little about yourself and one of our representatives will call you back with a plan that fits your budget and goals.</p>
+    <p class="page-hero-sub" data-i18n="apply.sub">Tell us a little about yourself, then join the free WhatsApp learning group and start learning the stock market from your level.</p>
   </div>
 </section>
 <section class="section">
@@ -580,23 +568,29 @@ function applyPageHtml(style, siteName) {
           </svg>
         </div>
         <h2 data-i18n="apply.success.welcome">Welcome to ${name}.</h2>
-        <p class="success-msg" data-i18n="apply.success.msg">You have successfully applied! One of our representatives will contact you very soon.</p>
+        <p class="success-msg" data-i18n="apply.success.msg">You have successfully applied!</p>
+        <div id="joinCommunity" class="join-box" hidden>
+          <p class="join-step" data-i18n="apply.success.joinStep">One last step: your application completes when you join the learning group.</p>
+          <a id="joinCommunityBtn" class="btn-join" href="#" target="_blank" rel="noopener">${WHATSAPP_GLYPH}<span data-i18n="apply.success.joinBtn">Join Community</span></a>
+          <p class="join-note" data-i18n="apply.success.joinNote">It is free, and the daily lessons happen there.</p>
+        </div>
+        <div class="success-divider" id="contactDivider" hidden><span data-i18n="apply.success.orTeam">or talk to the team</span></div>
         <div id="contactNow" hidden>
-          <p class="contact-now-title" data-i18n="apply.success.contactTitle">Want to contact one of our representatives right now?</p>
+          <p class="contact-now-title" data-i18n="apply.success.contactTitle">Talk to the team right now</p>
           <div class="contact-btns" id="contactBtns"></div>
         </div>
         <a class="btn btn-ghost" href="/" data-i18n="apply.success.backHome">Back to home</a>
       </div>
     </div>
     <div class="apply-assure">
-      <div><b data-i18n="apply.assure.free.b">100% free</b><span data-i18n="apply.assure.free.s">No charges to apply or talk</span></div>
-      <div><b data-i18n="apply.assure.quick.b">Quick response</b><span data-i18n="apply.assure.quick.s">Usually within a few hours</span></div>
+      <div><b data-i18n="apply.assure.free.b">100% free</b><span data-i18n="apply.assure.free.s">No charges to apply or learn</span></div>
+      <div><b data-i18n="apply.assure.level.b">Beginner to expert</b><span data-i18n="apply.assure.level.s">Start at your level, grow step by step</span></div>
       <div><b data-i18n="apply.assure.private.b">Private</b><span data-i18n="apply.assure.private.s">Your details stay with us</span></div>
     </div>
   </div>
 </section>
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/apply.js?v=7"></script>`;
+<script src="/js/apply.js?v=8"></script>`;
 }
 
 /* ---------------------------------------------------- round-robin pick */
@@ -650,9 +644,11 @@ async function sendTelegram(config, lead, person) {
   ];
   if (lead.email) lines.push(`<b>Email:</b> ${tgEsc(lead.email)}`);
   if (lead.city) lines.push(`<b>City:</b> ${tgEsc(lead.city)}`);
-  lines.push(`<b>Investment:</b> ${tgEsc(lead.investmentAmount)}`);
+  if (lead.age) lines.push(`<b>Age:</b> ${tgEsc(lead.age)}`);
   if (lead.experience) lines.push(`<b>Experience:</b> ${tgEsc(lead.experience)}`);
-  if (lead.interest) lines.push(`<b>Interested in:</b> ${tgEsc(lead.interest)}`);
+  if (lead.holdsStocks) lines.push(`<b>Holds stocks:</b> ${lead.holdsStocks === 'yes' ? 'Yes' : 'Not yet'}`);
+  if (lead.holdsStocks === 'yes' && lead.heldStocks) lines.push(`<b>Stocks held:</b> ${tgEsc(lead.heldStocks)}`);
+  if (lead.holdsStocks === 'yes' && lead.holdingAmount) lines.push(`<b>Holding value:</b> ${tgEsc(lead.holdingAmount)}`);
   if (lead.message) lines.push(`<b>Message:</b> ${tgEsc(lead.message)}`);
   lines.push('', `<b>Assigned to:</b> ${telegramMention(person)}`);
   if (lead.device) lines.push(`<b>Device:</b> ${tgEsc(lead.device)}`);
@@ -701,7 +697,7 @@ function whatsappUrl(rawNumber, personName, siteName) {
   else if (/^0[6-9]\d{9}$/.test(digits)) digits = '91' + digits.slice(1);
   if (!digits) return '';
   const greeting = encodeURIComponent(
-    `Hi ${personName}, I just applied on ${siteName} and I would like to discuss investing.`
+    `Hi ${personName}, I just applied on ${siteName} and I would like to know more about the learning community.`
   );
   return `https://wa.me/${digits}?text=${greeting}`;
 }
@@ -798,33 +794,33 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 app.get('/', async (req, res) => {
   const config = await getConfig();
   return view(req, res, 'home.html', {
-    title: 'Stock Market Investing, Made Simple',
-    description: `${config.siteName}: open an NSE/BSE trading account, get research-backed advice and a dedicated representative. Apply in under a minute.`,
-    active: '/', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
+    title: 'Learn the Stock Market Free',
+    description: `${config.siteName} is a free learning community for the Indian stock market (NSE and BSE): simple lessons from beginner to expert, live charts and daily practice.`,
+    active: '/', siteName: config.siteName, whatsappGroupLink: config.whatsappGroupLink,
   });
 });
 app.get('/about', async (req, res) => {
   const config = await getConfig();
   return view(req, res, 'about.html', {
     title: 'About Us',
-    description: `About ${config.siteName}: who we are, how we work, and why thousands of Indians start their investing journey with us.`,
-    active: '/about', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
+    description: `About ${config.siteName}: a free community that teaches the Indian stock market in simple language, from beginner to expert.`,
+    active: '/about', siteName: config.siteName, whatsappGroupLink: config.whatsappGroupLink,
   });
 });
 app.get('/services', async (req, res) => {
   const config = await getConfig();
   return view(req, res, 'services.html', {
-    title: 'Services: Accounts, Advisory, Portfolio & Research',
-    description: 'Trading account opening, investment advisory, portfolio management and research signals from ' + config.siteName + '.',
-    active: '/services', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
+    title: 'What You Will Learn',
+    description: `The ${config.siteName} learning path: market basics, charts and candlesticks, technical and fundamental analysis, Futures and Options and risk management. Always free.`,
+    active: '/services', siteName: config.siteName, whatsappGroupLink: config.whatsappGroupLink,
   });
 });
 app.get('/contact', async (req, res) => {
   const config = await getConfig();
   return view(req, res, 'contact.html', {
     title: 'Contact Us',
-    description: `Get in touch with ${config.siteName}, or apply online and a representative will call you back.`,
-    active: '/contact', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
+    description: `Questions about learning with ${config.siteName}? Apply online and we will get back to you.`,
+    active: '/contact', siteName: config.siteName, whatsappGroupLink: config.whatsappGroupLink,
   });
 });
 app.get('/privacy', async (req, res) => {
@@ -832,25 +828,25 @@ app.get('/privacy', async (req, res) => {
   return view(req, res, 'privacy.html', {
     title: 'Privacy Policy',
     description: `How ${config.siteName} collects, uses and protects your personal data.`,
-    active: '', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
+    active: '', siteName: config.siteName, whatsappGroupLink: config.whatsappGroupLink,
   });
 });
 app.get('/terms', async (req, res) => {
   const config = await getConfig();
   return view(req, res, 'terms.html', {
     title: 'Terms & Conditions',
-    description: `Terms and conditions for using the ${config.siteName} website and services.`,
-    active: '', siteName: config.siteName, whatsappChatNumber: config.whatsappChatNumber,
+    description: `Terms and conditions for using the ${config.siteName} website and learning community.`,
+    active: '', siteName: config.siteName, whatsappGroupLink: config.whatsappGroupLink,
   });
 });
 app.get('/apply', async (req, res) => {
   const config = await getConfig();
   const content = applyPageHtml(config.formStyle === 'steps' ? 'steps' : 'single', config.siteName);
   return res.type('html').send(layout({
-    title: 'Apply Now',
-    description: `Apply online with ${config.siteName} and a representative will contact you very soon.`,
+    title: 'Join Free',
+    description: `Apply free to join the ${config.siteName} stock market learning community and its WhatsApp group.`,
     active: '', siteName: config.siteName, content,
-    baseUrl: baseUrlFor(req), whatsappChatNumber: config.whatsappChatNumber,
+    baseUrl: baseUrlFor(req), whatsappGroupLink: config.whatsappGroupLink,
   }));
 });
 
@@ -861,9 +857,11 @@ app.post('/api/apply', async (req, res) => {
   const phone = normalisePhone(body.phone);
   const email = String(body.email || '').trim();
   const city = String(body.city || '').trim();
-  const investmentAmount = String(body.investmentAmount || '').trim();
+  const age = Number(body.age);
   const experience = String(body.experience || '').trim();
-  const interest = String(body.interest || '').trim();
+  const holdsStocks = String(body.holdsStocks || '').trim();
+  const heldStocks = holdsStocks === 'yes' ? String(body.heldStocks || '').trim().slice(0, 200) : '';
+  const holdingAmount = holdsStocks === 'yes' ? String(body.holdingAmount || '').trim() : '';
   const message = String(body.message || '').trim().slice(0, 2000);
 
   if (fullName.length < 2) {
@@ -875,14 +873,20 @@ app.post('/api/apply', async (req, res) => {
   if (email && !EMAIL_RE.test(email)) {
     return res.status(400).json({ ok: false, error: 'Please enter a valid email address, or leave it blank.' });
   }
-  if (!AMOUNT_RANGES.includes(investmentAmount)) {
-    return res.status(400).json({ ok: false, error: 'Please select your planned investment amount.' });
+  if (!Number.isInteger(age) || age < 10 || age > 100) {
+    return res.status(400).json({ ok: false, error: 'Please enter your age (10 to 100).' });
   }
   if (experience && !EXPERIENCE_LEVELS.includes(experience)) {
     return res.status(400).json({ ok: false, error: 'Please select a valid experience level.' });
   }
-  if (interest && !INTERESTS.includes(interest)) {
-    return res.status(400).json({ ok: false, error: 'Please select a valid service.' });
+  if (holdsStocks !== 'yes' && holdsStocks !== 'no') {
+    return res.status(400).json({ ok: false, error: 'Please tell us whether you hold any stocks right now.' });
+  }
+  if (holdsStocks === 'yes' && heldStocks.length < 2) {
+    return res.status(400).json({ ok: false, error: 'Please name the stock or stocks you hold.' });
+  }
+  if (holdsStocks === 'yes' && !HOLDING_RANGES.includes(holdingAmount)) {
+    return res.status(400).json({ ok: false, error: 'Please select the approx. total value of your holdings.' });
   }
 
   /* Duplicate limits, checked before anything is saved or sent. A
@@ -920,9 +924,11 @@ app.post('/api/apply', async (req, res) => {
     phoneAsEntered: String(body.phone || '').trim(),
     email,
     city,
-    investmentAmount,
+    age,
     experience,
-    interest,
+    holdsStocks,
+    heldStocks,
+    holdingAmount,
     message,
     assignedTo: person ? person.id : null,
     assignedName: person ? person.name : null,
@@ -948,11 +954,179 @@ app.post('/api/apply', async (req, res) => {
 
   await store.append('leads', lead);
 
+  const groupLink = String(config.whatsappGroupLink || '').trim();
+  const hasGroup = /^https?:\/\//i.test(groupLink);
   return res.json({
     ok: true,
-    message: 'You have successfully applied! One of our representatives will contact you very soon.',
+    message: hasGroup
+      ? 'You have successfully applied! Join the learning group to complete your application.'
+      : 'You have successfully applied!',
+    community: hasGroup ? { link: groupLink } : null,
     contact: contactMethods(person, config),
   });
+});
+
+/* ------------------------------------------------- market data (Yahoo) */
+/* Real Indian market data from Yahoo Finance's public chart API, fetched
+ * server-side (no key). Responses are cached briefly and concurrent
+ * requests share one fetch round. Any failure degrades to { ok: false }
+ * and the frontend shows an honest "live feed unavailable" state. */
+const MARKET_BASKET = [
+  { symbol: '^NSEI', name: 'NIFTY 50' },
+  { symbol: '^BSESN', name: 'SENSEX' },
+  { symbol: '^NSEBANK', name: 'BANK NIFTY' },
+  { symbol: 'RELIANCE.NS', name: 'Reliance Industries' },
+  { symbol: 'HDFCBANK.NS', name: 'HDFC Bank' },
+  { symbol: 'ICICIBANK.NS', name: 'ICICI Bank' },
+  { symbol: 'INFY.NS', name: 'Infosys' },
+  { symbol: 'BHARTIARTL.NS', name: 'Bharti Airtel' },
+  { symbol: 'SBIN.NS', name: 'State Bank of India' },
+  { symbol: 'TCS.NS', name: 'TCS' },
+  { symbol: 'LT.NS', name: 'L&T' },
+  { symbol: 'KOTAKBANK.NS', name: 'Kotak Mahindra Bank' },
+  { symbol: 'ITC.NS', name: 'ITC' },
+  { symbol: 'TMPV.NS', name: 'Tata Motors PV' }, /* Tata Motors demerged; TATAMOTORS.NS is delisted, the passenger-vehicle company trades as TMPV */
+  { symbol: 'ETERNAL.NS', name: 'Eternal (Zomato)', fallback: 'ZOMATO.NS' },
+  { symbol: 'AXISBANK.NS', name: 'Axis Bank' },
+  { symbol: 'MARUTI.NS', name: 'Maruti Suzuki' },
+  { symbol: 'HINDUNILVR.NS', name: 'Hindustan Unilever' },
+  { symbol: 'TATASTEEL.NS', name: 'Tata Steel' },
+];
+const MARKET_SYMBOLS = new Set();
+for (const item of MARKET_BASKET) {
+  MARKET_SYMBOLS.add(item.symbol);
+  if (item.fallback) MARKET_SYMBOLS.add(item.fallback);
+}
+const YAHOO_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+
+async function yahooChart(symbol, interval, range) {
+  const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' +
+    encodeURIComponent(symbol) + '?interval=' + interval + '&range=' + range;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const resp = await fetch(url, {
+      headers: { 'User-Agent': YAHOO_UA, Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const result = data && data.chart && data.chart.result && data.chart.result[0];
+    if (!result || !result.meta) throw new Error('Bad payload');
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function quoteFromChart(item, result) {
+  const meta = result.meta || {};
+  const closes = (((result.indicators || {}).quote || [])[0] || {}).close || [];
+  const cleanCloses = closes.filter((v) => typeof v === 'number' && isFinite(v));
+  const price = typeof meta.regularMarketPrice === 'number'
+    ? meta.regularMarketPrice
+    : cleanCloses[cleanCloses.length - 1];
+  if (typeof price !== 'number' || !isFinite(price)) return null;
+  let prevClose = cleanCloses.length >= 2 ? cleanCloses[cleanCloses.length - 2] : null;
+  if (typeof prevClose !== 'number' && typeof meta.chartPreviousClose === 'number') {
+    prevClose = meta.chartPreviousClose;
+  }
+  const change = typeof prevClose === 'number' ? price - prevClose : 0;
+  const changePct = prevClose ? (change / prevClose) * 100 : 0;
+  return {
+    symbol: item.symbol,
+    name: item.name,
+    price,
+    change,
+    changePct,
+    dayHigh: typeof meta.regularMarketDayHigh === 'number' ? meta.regularMarketDayHigh : null,
+    dayLow: typeof meta.regularMarketDayLow === 'number' ? meta.regularMarketDayLow : null,
+    volume: typeof meta.regularMarketVolume === 'number' ? meta.regularMarketVolume : null,
+  };
+}
+
+async function fetchMarketQuotes() {
+  const quotes = await Promise.all(MARKET_BASKET.map(async (item) => {
+    try {
+      return quoteFromChart(item, await yahooChart(item.symbol, '1d', '5d'));
+    } catch {
+      if (item.fallback) {
+        try {
+          return quoteFromChart(item, await yahooChart(item.fallback, '1d', '5d'));
+        } catch { /* fall through to null */ }
+      }
+      return null;
+    }
+  }));
+  const good = quotes.filter(Boolean);
+  if (!good.length) return { ok: false };
+  return { ok: true, updatedAt: new Date().toISOString(), quotes: good };
+}
+
+let marketCache = { at: 0, data: null };
+let marketInflight = null;
+
+app.get('/api/market', async (req, res) => {
+  if (marketCache.data && Date.now() - marketCache.at < 60000) {
+    return res.json(marketCache.data);
+  }
+  if (!marketInflight) {
+    marketInflight = fetchMarketQuotes()
+      .then((data) => {
+        marketCache = { at: Date.now(), data };
+        marketInflight = null;
+        return data;
+      })
+      .catch(() => {
+        marketInflight = null;
+        return { ok: false };
+      });
+  }
+  const data = await marketInflight;
+  return res.json(data);
+});
+
+const CHART_INTERVALS = { '1d': '5m', '5d': '15m', '1mo': '1d', '6mo': '1d' };
+const chartCache = new Map(); // "symbol|range" -> { at, data }
+const chartInflight = new Map();
+
+app.get('/api/market/chart', async (req, res) => {
+  const symbol = String(req.query.symbol || '^NSEI');
+  const range = CHART_INTERVALS[String(req.query.range)] ? String(req.query.range) : '1d';
+  if (!MARKET_SYMBOLS.has(symbol)) return res.json({ ok: false });
+  const key = symbol + '|' + range;
+  const cached = chartCache.get(key);
+  if (cached && Date.now() - cached.at < 30000) return res.json(cached.data);
+  if (!chartInflight.has(key)) {
+    const job = (async () => {
+      try {
+        const result = await yahooChart(symbol, CHART_INTERVALS[range], range);
+        const stamps = result.timestamp || [];
+        const closes = (((result.indicators || {}).quote || [])[0] || {}).close || [];
+        const points = [];
+        for (let i = 0; i < stamps.length; i++) {
+          if (typeof closes[i] === 'number' && isFinite(closes[i])) {
+            points.push({ t: stamps[i] * 1000, c: closes[i] });
+          }
+        }
+        if (!points.length) return { ok: false };
+        const data = {
+          ok: true,
+          points,
+          previousClose: typeof result.meta.chartPreviousClose === 'number'
+            ? result.meta.chartPreviousClose : null,
+        };
+        chartCache.set(key, { at: Date.now(), data });
+        return data;
+      } catch {
+        return { ok: false };
+      } finally {
+        chartInflight.delete(key);
+      }
+    })();
+    chartInflight.set(key, job);
+  }
+  return res.json(await chartInflight.get(key));
 });
 
 /* ---------------------------------------------------------------- admin */
@@ -968,7 +1142,7 @@ function adminShell(title, content, scripts, siteName) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=11">
+<link rel="stylesheet" href="/css/style.css?v=12">
 <link rel="stylesheet" href="/css/admin.css?v=10">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
@@ -984,7 +1158,7 @@ app.get('/admin', async (req, res) => {
   await sessionSecretReady;
   if (isAuthed(req)) {
     const content = fs.readFileSync(path.join(VIEWS, 'admin.html'), 'utf8');
-    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=8"></script>', config.siteName));
+    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=9"></script>', config.siteName));
   }
   const error = req.query.error ? '<p class="form-error">Incorrect password. Please try again.</p>' : '';
   const locked = req.query.locked ? '<p class="form-error">Too many failed attempts. Please wait 15 minutes and try again.</p>' : '';
@@ -1124,6 +1298,13 @@ app.put('/api/admin/config', requireAuth, async (req, res) => {
   if (typeof body.telegramBotToken === 'string') next.telegramBotToken = body.telegramBotToken.trim().slice(0, 200);
   if (typeof body.telegramChatId === 'string') next.telegramChatId = body.telegramChatId.trim().slice(0, 64);
   if (typeof body.whatsappChatNumber === 'string') next.whatsappChatNumber = body.whatsappChatNumber.trim().slice(0, 32);
+  if (typeof body.whatsappGroupLink === 'string') {
+    const link = body.whatsappGroupLink.trim().slice(0, 500);
+    if (link && !/^https?:\/\//i.test(link)) {
+      return res.status(400).json({ ok: false, error: 'The WhatsApp group link must start with http:// or https://' });
+    }
+    next.whatsappGroupLink = link;
+  }
   if (body.formStyle === 'single' || body.formStyle === 'steps') next.formStyle = body.formStyle;
   await store.set('config', next);
   return res.json({ ok: true, config: next });
@@ -1138,7 +1319,7 @@ app.use(async (req, res) => {
   </div></section>`;
   res.status(404).type('html').send(layout({
     title: 'Page Not Found', description: 'Page not found.', active: '', content, siteName: config.siteName,
-    baseUrl: baseUrlFor(req), whatsappChatNumber: config.whatsappChatNumber,
+    baseUrl: baseUrlFor(req), whatsappGroupLink: config.whatsappGroupLink,
   }));
 });
 

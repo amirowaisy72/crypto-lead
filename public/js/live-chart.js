@@ -1,42 +1,35 @@
-/* Live Bitcoin chart card (homepage hero).
-   Real market data only, from Binance public endpoints (no API key):
-   REST  https://data-api.binance.vision
-   WS    wss://data-stream.binance.vision/ws/btcusdt@kline_1m
-   Falls back to REST polling every 10 seconds if the socket fails. */
+/* Live NIFTY 50 chart card (homepage hero).
+   Real market data only, from the site's own market endpoints:
+   the intraday line comes from /api/market/chart and the price,
+   change and day stats from /api/market. Polls every 30 seconds.
+   When the feed is down the card says so and shows no numbers. */
 (function () {
   'use strict';
 
-  var card = document.getElementById('btcCard');
+  var card = document.getElementById('niftyCard');
   if (!card) return;
 
-  var priceEl = document.getElementById('btcPrice');
-  var changeEl = document.getElementById('btcChange');
-  var statusEl = document.getElementById('btcStatus');
-  var canvas = document.getElementById('btcChart');
-  var highEl = document.getElementById('btcHigh');
-  var lowEl = document.getElementById('btcLow');
-  var volumeEl = document.getElementById('btcVolume');
+  var priceEl = document.getElementById('niftyPrice');
+  var changeEl = document.getElementById('niftyChange');
+  var statusEl = document.getElementById('niftyStatus');
+  var canvas = document.getElementById('niftyChart');
+  var highEl = document.getElementById('niftyHigh');
+  var lowEl = document.getElementById('niftyLow');
+  var prevEl = document.getElementById('niftyPrev');
   if (!priceEl || !canvas || !canvas.getContext) return;
   var ctx = canvas.getContext('2d');
 
-  var REST_BASE = 'https://data-api.binance.vision';
-  var WS_URL = 'wss://data-stream.binance.vision/ws/btcusdt@kline_1m';
-  var MAX_POINTS = 120;
   var GREEN = '#16c784';
   var RED = '#ea3943';
 
-  var candles = []; // [{ t: openTimeMs, c: closePrice }]
+  var points = []; // [{ t, c }]
   var lastPrice = null;
   var gotData = false;
-  var pollTimer = null;
   var flashTimer = null;
 
   /* ------------------------------------------------------------ format */
-  function fmtUSD(n) {
-    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-  function fmtBTC(n) {
-    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function fmtINR(n) {
+    return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   /* ------------------------------------------------------------ render */
@@ -66,7 +59,7 @@
       }, 650);
     }
     lastPrice = p;
-    priceEl.textContent = fmtUSD(p);
+    priceEl.textContent = fmtINR(p);
   }
 
   function setChange(pct) {
@@ -75,15 +68,8 @@
     changeEl.className = 'live-change ' + (up ? 'up' : 'down');
   }
 
-  function setStats(ticker) {
-    highEl.textContent = fmtUSD(parseFloat(ticker.highPrice));
-    lowEl.textContent = fmtUSD(parseFloat(ticker.lowPrice));
-    volumeEl.textContent = fmtBTC(parseFloat(ticker.volume));
-    setChange(parseFloat(ticker.priceChangePercent));
-  }
-
   function draw() {
-    if (candles.length < 2) return;
+    if (points.length < 2) return;
     var w = canvas.clientWidth;
     var h = canvas.clientHeight;
     if (!w || !h) return;
@@ -96,18 +82,18 @@
     ctx.clearRect(0, 0, w, h);
 
     var min = Infinity, max = -Infinity, i, p;
-    for (i = 0; i < candles.length; i++) {
-      p = candles[i].c;
+    for (i = 0; i < points.length; i++) {
+      p = points[i].c;
       if (p < min) min = p;
       if (p > max) max = p;
     }
     var pad = (max - min) * 0.12 || 1;
     min -= pad; max += pad;
-    var stepX = w / (MAX_POINTS - 1);
-    var startX = w - (candles.length - 1) * stepX;
+    var stepX = w / (points.length - 1);
+    function x(idx) { return idx * stepX; }
     function y(v) { return h - ((v - min) / (max - min)) * h; }
 
-    var upWindow = candles[candles.length - 1].c >= candles[0].c;
+    var upWindow = points[points.length - 1].c >= points[0].c;
     var color = upWindow ? GREEN : RED;
 
     // area fill
@@ -115,10 +101,10 @@
     grad.addColorStop(0, upWindow ? 'rgba(22, 199, 132, 0.32)' : 'rgba(234, 57, 67, 0.32)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.beginPath();
-    ctx.moveTo(startX, y(candles[0].c));
-    for (i = 1; i < candles.length; i++) ctx.lineTo(startX + i * stepX, y(candles[i].c));
-    ctx.lineTo(startX + (candles.length - 1) * stepX, h);
-    ctx.lineTo(startX, h);
+    ctx.moveTo(0, y(points[0].c));
+    for (i = 1; i < points.length; i++) ctx.lineTo(x(i), y(points[i].c));
+    ctx.lineTo(x(points.length - 1), h);
+    ctx.lineTo(0, h);
     ctx.closePath();
     ctx.fillStyle = grad;
     ctx.fill();
@@ -126,8 +112,8 @@
     // line path (built once, stroked in passes)
     function tracePath() {
       ctx.beginPath();
-      ctx.moveTo(startX, y(candles[0].c));
-      for (i = 1; i < candles.length; i++) ctx.lineTo(startX + i * stepX, y(candles[i].c));
+      ctx.moveTo(0, y(points[0].c));
+      for (i = 1; i < points.length; i++) ctx.lineTo(x(i), y(points[i].c));
     }
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -152,8 +138,8 @@
     ctx.stroke();
 
     // last point dot with a glowing halo
-    var lx = startX + (candles.length - 1) * stepX;
-    var ly = y(candles[candles.length - 1].c);
+    var lx = x(points.length - 1);
+    var ly = y(points[points.length - 1].c);
     var halo = ctx.createRadialGradient(lx, ly, 0, lx, ly, 14);
     halo.addColorStop(0, upWindow ? 'rgba(22, 199, 132, 0.55)' : 'rgba(234, 57, 67, 0.55)');
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -172,37 +158,6 @@
   }
 
   /* ------------------------------------------------------------ data in */
-  function onData() {
-    if (!gotData) {
-      gotData = true;
-      showLive();
-    }
-    draw();
-  }
-
-  function applyKlines(rows) {
-    var fresh = rows.map(function (k) { return { t: k[0], c: parseFloat(k[4]) }; });
-    if (!fresh.length) return;
-    var ourLast = candles.length ? candles[candles.length - 1].t : 0;
-    if (fresh[fresh.length - 1].t >= ourLast) {
-      candles = fresh.slice(-MAX_POINTS);
-    }
-    setPrice(fresh[fresh.length - 1].c);
-    onData();
-  }
-
-  function applyTick(close, openTime) {
-    var last = candles[candles.length - 1];
-    if (last && last.t === openTime) {
-      last.c = close;
-    } else if (!last || openTime > last.t) {
-      candles.push({ t: openTime, c: close });
-      if (candles.length > MAX_POINTS) candles.splice(0, candles.length - MAX_POINTS);
-    }
-    setPrice(close);
-    onData();
-  }
-
   function fetchJSON(url) {
     return fetch(url).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -210,52 +165,41 @@
     });
   }
 
-  function loadRest() {
-    return Promise.all([
-      fetchJSON(REST_BASE + '/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=' + MAX_POINTS),
-      fetchJSON(REST_BASE + '/api/v3/ticker/24hr?symbol=BTCUSDT')
-    ]).then(function (res) {
-      applyKlines(res[0]);
-      setStats(res[1]);
-    });
+  function loadChart() {
+    return fetchJSON('/api/market/chart?symbol=' + encodeURIComponent('^NSEI') + '&range=1d')
+      .then(function (data) {
+        if (!data || !data.ok || !data.points || data.points.length < 2) throw new Error('no chart');
+        points = data.points;
+        if (!gotData) { gotData = true; showLive(); }
+        if (lastPrice === null) setPrice(points[points.length - 1].c);
+        draw();
+      });
   }
 
-  /* ------------------------------------------------- polling fallback */
-  function startPolling() {
-    if (pollTimer) return;
-    pollTimer = setInterval(function () {
-      loadRest().catch(function () { /* keep last good state */ });
-    }, 10000);
-  }
-  function stopPolling() {
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  function loadQuote() {
+    return fetchJSON('/api/market')
+      .then(function (data) {
+        if (!data || !data.ok || !data.quotes) throw new Error('no quotes');
+        var q = null;
+        data.quotes.forEach(function (item) { if (item.symbol === '^NSEI') q = item; });
+        if (!q) throw new Error('no nifty');
+        if (!gotData) { gotData = true; showLive(); }
+        setPrice(q.price);
+        setChange(q.changePct);
+        if (highEl) highEl.textContent = fmtINR(q.dayHigh);
+        if (lowEl) lowEl.textContent = fmtINR(q.dayLow);
+        if (prevEl) prevEl.textContent = fmtINR(q.price - q.change);
+      });
   }
 
-  /* ------------------------------------------------------------ socket */
-  function connectWS() {
-    var ws;
-    try {
-      ws = new WebSocket(WS_URL);
-    } catch (e) {
-      startPolling();
-      return;
-    }
-    ws.onopen = function () { stopPolling(); };
-    ws.onmessage = function (ev) {
-      try {
-        var msg = JSON.parse(ev.data);
-        if (msg && msg.k) applyTick(parseFloat(msg.k.c), msg.k.t);
-      } catch (e) { /* ignore malformed frames */ }
-    };
-    ws.onerror = function () {
-      try { ws.close(); } catch (e) { /* already closed */ }
-    };
-    ws.onclose = function () { startPolling(); };
+  function loadAll() {
+    loadChart().catch(function () { /* the quote may still land */ });
+    loadQuote().catch(function () { /* the chart may still land */ });
   }
 
   /* -------------------------------------------------------------- boot */
-  loadRest().catch(function () { /* socket or polling may still deliver */ });
-  connectWS();
+  loadAll();
+  setInterval(loadAll, 30000);
   setTimeout(showUnavailable, 12000);
   window.addEventListener('resize', draw);
 })();

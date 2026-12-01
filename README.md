@@ -1,22 +1,32 @@
-# StockEdge: Stock-Market Lead Generation Website
+# StockEdge: Free Stock-Market Learning Community Website
 
-A complete lead-generation website for a stock-market investment service:
+A complete website for a free stock-market learning community for India.
+It teaches the Indian stock market (NSE and BSE) completely free, from
+beginner to advanced and expert level. The site only teaches; it never
+manages money, opens accounts, or tells anyone what to buy or sell.
 
-- **Public pages:** Home, About, Services, Contact, Privacy, Terms, plus an
-  **Apply page** (`/apply`) whose form can be shown in **two styles**
-  (single-page, or a 3-step wizard), switchable from the admin panel.
-- **Automatic lead routing:** every submitted lead is saved, assigned to the
-  next salesperson in a **round-robin**, and posted to a **Telegram group**
-  with the assigned salesperson **@mentioned**.
-- **Instant contact options:** after applying, the visitor sees a success
-  message plus "contact a representative right now" buttons (WhatsApp /
-  Telegram / Call / Email) built from the *assigned* salesperson's saved
-  contact methods.
+- **Public pages:** Home, About, What You Will Learn, Contact, Privacy,
+  Terms, plus an **Apply page** (`/apply`) whose form can be shown in
+  **two styles** (single-page, or a 3-step wizard), switchable from the
+  admin panel. The home page carries live NIFTY 50 charts, a live market
+  snapshot, market breadth, top movers, a brokerage and charges
+  calculator, a profit and loss calculator and a candlestick guide, all
+  fed by the server-side `/api/market` endpoints.
+- **Automatic lead routing:** every submitted application is saved,
+  assigned to the next team member in a **round-robin**, and posted to a
+  **Telegram group** with the assigned member **@mentioned**.
+- **WhatsApp learning group:** set the group invite link in
+  **Configurations** (`whatsappGroupLink`). When set, a floating
+  "Join Community" button appears on every public page, and the apply
+  success screen leads with a big Join Community button for the group.
+  Below it, the visitor can also see "talk to the team" buttons
+  (WhatsApp / Telegram / Call / Email) built from the *assigned* team
+  member's saved contact methods.
 - **Admin panel** (`/admin`, password-protected): dashboard stats, leads
   list with **private per-lead notes**, **Sales Persons** management
-  (CRUD + round-robin order), and **Configurations** (site name, Telegram
-  bot token + group chat ID, form style) including a step-by-step
-  Telegram setup guideline.
+  (CRUD + round-robin order), and **Configurations** (site name, WhatsApp
+  learning group link, Telegram bot token + group chat ID, form style)
+  including a step-by-step Telegram setup guideline.
 
 Built with Node.js + Express. No build step, just handcrafted HTML/CSS/JS.
 
@@ -60,10 +70,11 @@ group chat ID from `https://api.telegram.org/bot<TOKEN>/getUpdates`
    with the assignee mentioned (`tg://user?id=…` link, or @username).
    The result (`sent` / `failed` / `skipped`) is recorded on the lead.
    A Telegram failure never blocks the visitor's submission.
-4. The visitor sees: *"You have successfully applied! One of our
-   representatives will contact you very soon.", plus instant-contact
-   buttons for the assigned salesperson, **only if** that salesperson has
-   contact methods saved.
+4. The visitor sees an "Application received" success screen. When a
+   WhatsApp group link is configured, it leads with a big
+   **Join Community** button for the learning group; below it,
+   instant-contact buttons for the assigned team member appear, **only
+   if** that member has contact methods saved.
 
 ## Data
 

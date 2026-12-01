@@ -172,20 +172,17 @@ def main():
     d.rounded_rectangle([cx - rule_w / 2, 420 * SS, cx + rule_w / 2, 424 * SS],
                         radius=2 * SS, fill=GREEN + (255,))
 
-    # tagline
-    tag_f = font("Inter", 400, 35 * SS)
-    tagline = "Grow your money in the stock market, with a guide beside you."
-    tw = d.textlength(tagline, font=tag_f)
-    if tw > 1060 * SS:  # wrap into two balanced lines
-        lines = ["Grow your money in the stock market,",
-                 "with a guide beside you."]
-        y = 448 * SS
-        for line in lines:
-            lw = d.textlength(line, font=tag_f)
-            d.text((cx - lw / 2, y), line, font=tag_f, fill=SOFT + (255,))
-            y += 52 * SS
-    else:
-        d.text((cx - tw / 2, 464 * SS), tagline, font=tag_f, fill=SOFT + (255,))
+    # headline
+    head_f = font("Space Grotesk", 700, 56 * SS)
+    headline = "Learn the Stock Market"
+    hw = d.textlength(headline, font=head_f)
+    d.text((cx - hw / 2, 446 * SS), headline, font=head_f, fill=WHITE + (255,))
+
+    # subline
+    sub_f = font("Inter", 400, 33 * SS)
+    subline = "Free learning community - Beginner to Expert"
+    sw = d.textlength(subline, font=sub_f)
+    d.text((cx - sw / 2, 522 * SS), subline, font=sub_f, fill=SOFT + (255,))
 
     img = img.convert("RGB").resize((W, H), Image.LANCZOS)
     img.save(OUT_PATH, "PNG")

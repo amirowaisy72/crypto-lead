@@ -63,97 +63,6 @@
     }
   }
 
-  /* ------------------------------------------------------ live coin snapshot */
-  var coinGrid = document.getElementById('coinGrid');
-  if (coinGrid) {
-    var coinStatus = document.getElementById('coinStatus');
-    var COIN_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT'];
-    var coinUrl = 'https://data-api.binance.vision/api/v3/ticker/24hr?symbols=' +
-      encodeURIComponent(JSON.stringify(COIN_SYMBOLS));
-    var formatUsd = function (value) {
-      return '$' + Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    };
-    var loadCoins = function () {
-      fetch(coinUrl)
-        .then(function (res) {
-          if (!res.ok) throw new Error('Request failed');
-          return res.json();
-        })
-        .then(function (rows) {
-          var bySymbol = {};
-          rows.forEach(function (row) { bySymbol[row.symbol] = row; });
-          COIN_SYMBOLS.forEach(function (symbol) {
-            var row = bySymbol[symbol];
-            if (!row) return;
-            var card = coinGrid.querySelector('[data-coin="' + symbol + '"]');
-            if (!card) return;
-            card.querySelector('.coin-price').textContent = formatUsd(row.lastPrice);
-            var change = parseFloat(row.priceChangePercent);
-            var changeEl = card.querySelector('.coin-change');
-            changeEl.textContent = (change >= 0 ? '▲ +' : '▼ ') + change.toFixed(2) + '% in 24h';
-            changeEl.className = 'coin-change ' + (change >= 0 ? 'up' : 'down');
-          });
-          if (coinStatus) coinStatus.textContent = 'Live from Binance. Prices update every 15 seconds.';
-        })
-        .catch(function () {
-          if (coinStatus) coinStatus.textContent = 'Live feed unavailable';
-        });
-    };
-    loadCoins();
-    window.setInterval(loadCoins, 15000);
-  }
-
-  /* ------------------------------------------------------ SIP calculator */
-  var sipCalc = document.getElementById('sipCalc');
-  if (sipCalc) {
-    var inr = function (value) {
-      return '₹' + Math.round(value).toLocaleString('en-IN');
-    };
-    var sipOut = {
-      invested: document.getElementById('sipInvested'),
-      gains: document.getElementById('sipGains'),
-      value: document.getElementById('sipValue')
-    };
-    var sipPairs = [
-      { range: document.getElementById('sipMonthly'), num: document.getElementById('sipMonthlyNum') },
-      { range: document.getElementById('sipYears'), num: document.getElementById('sipYearsNum') },
-      { range: document.getElementById('sipReturn'), num: document.getElementById('sipReturnNum') }
-    ];
-    var sipCompute = function () {
-      var monthly = parseFloat(sipPairs[0].range.value) || 0;
-      var years = parseFloat(sipPairs[1].range.value) || 0;
-      var annual = parseFloat(sipPairs[2].range.value) || 0;
-      var r = annual / 12 / 100;
-      var n = years * 12;
-      var futureValue = r > 0
-        ? monthly * (((Math.pow(1 + r, n) - 1) / r) * (1 + r))
-        : monthly * n;
-      var invested = monthly * n;
-      if (sipOut.invested) sipOut.invested.textContent = inr(invested);
-      if (sipOut.gains) sipOut.gains.textContent = inr(futureValue - invested);
-      if (sipOut.value) sipOut.value.textContent = inr(futureValue);
-    };
-    sipPairs.forEach(function (pair) {
-      if (!pair.range || !pair.num) return;
-      pair.range.addEventListener('input', function () {
-        pair.num.value = pair.range.value;
-        sipCompute();
-      });
-      pair.num.addEventListener('input', function () {
-        var v = parseFloat(pair.num.value);
-        if (isNaN(v)) return;
-        var min = parseFloat(pair.range.min);
-        var max = parseFloat(pair.range.max);
-        pair.range.value = String(Math.min(max, Math.max(min, v)));
-        sipCompute();
-      });
-      pair.num.addEventListener('change', function () {
-        pair.num.value = pair.range.value;
-      });
-    });
-    sipCompute();
-  }
-
   /* ------------------------------------------------------ FAQ accordion */
   var faqItems = document.querySelectorAll('.faq-item');
   if (faqItems.length) {
@@ -179,388 +88,346 @@
     });
   }
 
-  /* ------------------------------------------------- shared market data */
-  var BINANCE = 'https://data-api.binance.vision';
-  var MARKET_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT'];
-  function fetchJson(url) {
-    return fetch(url).then(function (res) {
-      if (!res.ok) throw new Error('Request failed');
-      return res.json();
-    });
-  }
-  function loadCoinPrices() {
-    var url = BINANCE + '/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(MARKET_SYMBOLS));
-    return fetchJson(url).then(function (rows) {
-      var map = {};
-      rows.forEach(function (row) { map[row.symbol] = parseFloat(row.lastPrice); });
-      return map;
-    });
-  }
-  function loadInrRate() {
-    return fetchJson('https://open.er-api.com/v6/latest/USD').then(function (data) {
-      var rate = data && data.rates ? parseFloat(data.rates.INR) : NaN;
-      if (!isFinite(rate) || rate <= 0) throw new Error('No INR rate');
-      return rate;
-    });
-  }
+  /* ------------------------------------------------- shared market data
+   * One poll of /api/market feeds the snapshot cards, the market
+   * breadth gauge and the top movers lists. When the feed is down,
+   * each tool shows an honest unavailable state with no numbers. */
   function inrFmt(value, decimals) {
     return '₹' + Number(value).toLocaleString('en-IN', {
       minimumFractionDigits: decimals || 0,
       maximumFractionDigits: decimals || 0
     });
   }
-  function usdFmt(value) {
-    return '$' + Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
+  function pctFmt(v) { return (v >= 0 ? '+' : '') + Number(v).toFixed(2) + '%'; }
 
-  /* ------------------------------------------------------ fear and greed */
-  var fngCard = document.getElementById('fngCard');
-  if (fngCard) {
-    var fngStatus = document.getElementById('fngStatus');
-    var fngGauge = document.getElementById('fngGauge');
-    var fngValue = document.getElementById('fngValue');
-    var fngLabel = document.getElementById('fngLabel');
-    var fngArc = document.getElementById('fngArc');
-    var fngNeedle = document.getElementById('fngNeedle');
-    var fngMarker = document.getElementById('fngMarker');
-    var fngMarkerGlow = document.getElementById('fngMarkerGlow');
-    var FNG_ARC_LEN = 276.5;
-    function fngBand(v) {
-      if (v <= 24) return '#ea3943';
-      if (v <= 44) return '#f97316';
-      if (v <= 55) return '#f0b90b';
-      if (v <= 74) return '#a3d635';
-      return '#16c784';
-    }
-    fetchJson('https://api.alternative.me/fng/?limit=1')
+  var marketQuotes = null;
+  var marketCallbacks = [];
+  function onMarketQuotes(fn) {
+    marketCallbacks.push(fn);
+    if (marketQuotes) fn(marketQuotes);
+  }
+  function loadMarket() {
+    fetch('/api/market', { headers: { Accept: 'application/json' } })
+      .then(function (res) { return res.json(); })
       .then(function (data) {
-        var row = data && data.data && data.data[0];
-        if (!row) throw new Error('No data');
-        var v = parseInt(row.value, 10);
-        if (!isFinite(v)) throw new Error('Bad value');
-        v = Math.max(0, Math.min(100, v));
-        var color = fngBand(v);
-        var angle = Math.PI * (1 - v / 100);
-        var cx = 120, cy = 116, r = 88;
-        var mx = cx + r * Math.cos(angle);
-        var my = cy - r * Math.sin(angle);
-        var nx = cx + (r - 18) * Math.cos(angle);
-        var ny = cy - (r - 18) * Math.sin(angle);
-        fngArc.style.strokeDasharray = (v / 100 * FNG_ARC_LEN).toFixed(1) + ' ' + FNG_ARC_LEN;
-        fngNeedle.setAttribute('x2', nx.toFixed(1));
-        fngNeedle.setAttribute('y2', ny.toFixed(1));
-        fngNeedle.setAttribute('stroke', color);
-        [fngMarker, fngMarkerGlow].forEach(function (c) {
-          c.setAttribute('cx', mx.toFixed(1));
-          c.setAttribute('cy', my.toFixed(1));
-          c.setAttribute('fill', color);
-        });
-        fngValue.textContent = String(v);
-        fngValue.style.color = color;
-        fngLabel.textContent = row.value_classification || '';
-        fngLabel.style.color = color;
-        fngLabel.style.borderColor = color;
-        fngLabel.style.background = color + '1f';
-        fngGauge.hidden = false;
-        fngStatus.hidden = true;
+        if (!data || !data.ok || !data.quotes || !data.quotes.length) throw new Error('feed down');
+        marketQuotes = data.quotes;
+        marketCallbacks.forEach(function (fn) { fn(marketQuotes, true); });
       })
       .catch(function () {
-        fngStatus.textContent = 'Live feed unavailable';
-        fngStatus.classList.add('error');
+        if (marketQuotes) return; /* keep the last good numbers on a blip */
+        marketCallbacks.forEach(function (fn) { fn(null, false); });
       });
   }
+  var snapGrid = document.querySelector('.snap-grid');
+  var breadthCard = document.getElementById('breadthCard');
+  var moversCard = document.getElementById('moversCard');
+  if (snapGrid || breadthCard || moversCard) {
+    loadMarket();
+    window.setInterval(loadMarket, 30000);
+  }
 
-  /* --------------------------------------- converter and profit and loss */
-  var convCard = document.getElementById('convCard');
-  var plCard = document.getElementById('plCard');
-  if (convCard || plCard) {
-    var prices = null;
-    var inrRate = null;
-
-    var convAmount = document.getElementById('convAmount');
-    var convCoin = document.getElementById('convCoin');
-    var convOutInr = document.getElementById('convOutInr');
-    var convOutUsd = document.getElementById('convOutUsd');
-    var convInrRow = document.getElementById('convInrRow');
-    var convStatus = document.getElementById('convStatus');
-    var convRateLine = document.getElementById('convRateLine');
-
-    var plCoin = document.getElementById('plCoin');
-    var plBuy = document.getElementById('plBuy');
-    var plQty = document.getElementById('plQty');
-    var plSell = document.getElementById('plSell');
-    var plInvested = document.getElementById('plInvested');
-    var plValue = document.getElementById('plValue');
-    var plResult = document.getElementById('plResult');
-    var plResultBox = document.getElementById('plResultBox');
-    var plStatus = document.getElementById('plStatus');
-    var sellEdited = false;
-    if (plSell) {
-      plSell.addEventListener('input', function () {
-        sellEdited = true;
-        plCompute();
+  /* ------------------------------------------------ live market snapshot */
+  if (snapGrid) {
+    var snapStatus = document.getElementById('snapStatus');
+    onMarketQuotes(function (quotes, ok) {
+      if (!ok) {
+        if (snapStatus) snapStatus.textContent = 'Live feed unavailable. Please refresh.';
+        return;
+      }
+      var bySymbol = {};
+      quotes.forEach(function (q) { bySymbol[q.symbol] = q; });
+      snapGrid.querySelectorAll('.snap-card').forEach(function (card) {
+        var q = bySymbol[card.getAttribute('data-symbol')];
+        if (!q) return;
+        card.querySelector('.snap-price').textContent = inrFmt(q.price, 2);
+        var chip = card.querySelector('.snap-change');
+        chip.textContent = pctFmt(q.changePct);
+        chip.className = 'snap-change ' + (q.changePct >= 0 ? 'up' : 'down');
       });
-    }
+      if (snapStatus) snapStatus.textContent = 'Live from NSE and BSE. Refreshes every 30 seconds.';
+    });
+  }
 
-    function coinShort(symbol) { return symbol.replace('USDT', ''); }
-
-    function renderConverter() {
-      if (!convCard || !prices) return;
-      var amount = parseFloat(convAmount.value) || 0;
-      var price = prices[convCoin.value];
-      if (!isFinite(price)) return;
-      var usd = amount * price;
-      convOutUsd.textContent = usdFmt(usd);
-      if (inrRate) {
-        convInrRow.style.display = '';
-        convOutInr.textContent = inrFmt(usd * inrRate);
-        convRateLine.textContent = '1 ' + coinShort(convCoin.value) + ' = ' + usdFmt(price) + ' · ' + inrFmt(price * inrRate);
-      } else {
-        convInrRow.style.display = 'none';
-        convRateLine.textContent = '1 ' + coinShort(convCoin.value) + ' = ' + usdFmt(price) + '. INR rate unavailable right now, showing dollars only.';
-      }
-      convStatus.hidden = true;
-    }
-
-    function plCompute() {
-      if (!plCard) return;
-      var buy = parseFloat(plBuy.value) || 0;
-      var qty = parseFloat(plQty.value) || 0;
-      var sell = parseFloat(plSell.value) || 0;
-      var invested = buy * qty;
-      var value = sell * qty;
-      var diff = value - invested;
-      var pct = invested > 0 ? (diff / invested) * 100 : 0;
-      plInvested.textContent = inrFmt(invested, 2);
-      plValue.textContent = inrFmt(value, 2);
-      var sign = diff > 0 ? '+' : (diff < 0 ? '-' : '');
-      plResult.textContent = sign + inrFmt(Math.abs(diff), 2) + ' (' + sign + Math.abs(pct).toFixed(2) + '%)';
-      plResultBox.classList.toggle('loss', diff < 0);
-    }
-
-    function renderPlPrice() {
-      if (!plCard || !prices) return;
-      var price = prices[plCoin.value];
-      if (!isFinite(price)) return;
-      if (inrRate) {
-        if (!sellEdited) plSell.value = (price * inrRate).toFixed(2);
-        plStatus.textContent = 'Live price loaded. The sell price follows the market until you edit it.';
-      } else {
-        plStatus.textContent = 'Live INR price unavailable. Enter your sell price manually.';
-      }
-      plCompute();
-    }
-
-    function refreshMarket() {
-      var gotPrices = loadCoinPrices().then(function (map) {
-        prices = map;
-        return true;
-      }, function () { return false; });
-      var gotFx = loadInrRate().then(function (rate) {
-        inrRate = rate;
-        return true;
-      }, function () { return false; });
-      Promise.all([gotPrices, gotFx]).then(function (res) {
-        if (res[0]) {
-          renderConverter();
-          renderPlPrice();
-        } else {
-          if (convStatus) {
-            convStatus.hidden = false;
-            convStatus.textContent = 'Live feed unavailable';
-            convStatus.classList.add('error');
-          }
-          if (plStatus) plStatus.textContent = 'Live feed unavailable. You can still type prices manually.';
+  /* ------------------------------------------------------ market breadth */
+  if (breadthCard) {
+    var breadthStatus = document.getElementById('breadthStatus');
+    var breadthGauge = document.getElementById('breadthGauge');
+    var breadthArc = document.getElementById('breadthArc');
+    var breadthNeedle = document.getElementById('breadthNeedle');
+    var breadthMarker = document.getElementById('breadthMarker');
+    var breadthMarkerGlow = document.getElementById('breadthMarkerGlow');
+    var breadthValue = document.getElementById('breadthValue');
+    var breadthLabel = document.getElementById('breadthLabel');
+    var breadthCounts = document.getElementById('breadthCounts');
+    var BREADTH_ARC_LEN = 276.5;
+    onMarketQuotes(function (quotes, ok) {
+      if (!ok || !quotes) {
+        if (breadthStatus) {
+          breadthStatus.textContent = 'Live feed unavailable. Please refresh.';
+          breadthStatus.classList.add('error');
         }
+        return;
+      }
+      var up = 0, down = 0, flat = 0;
+      quotes.forEach(function (q) {
+        if (q.symbol.indexOf('.NS') === -1) return; /* stocks only, not indices */
+        if (q.changePct > 0.005) up += 1;
+        else if (q.changePct < -0.005) down += 1;
+        else flat += 1;
       });
-    }
-
-    if (convCard) {
-      convAmount.addEventListener('input', renderConverter);
-      convCoin.addEventListener('change', renderConverter);
-    }
-    if (plCard) {
-      plCoin.addEventListener('change', function () {
-        sellEdited = false;
-        renderPlPrice();
+      var total = up + down;
+      if (!total) return;
+      var pct = (up / total) * 100;
+      var col = pct < 35 ? '#ea3943' : pct <= 55 ? '#f0b90b' : '#16c784';
+      var angle = Math.PI * (1 - pct / 100);
+      var cx = 120, cy = 116, r = 88;
+      var mx = cx + r * Math.cos(angle);
+      var my = cy - r * Math.sin(angle);
+      var nx = cx + (r - 18) * Math.cos(angle);
+      var ny = cy - (r - 18) * Math.sin(angle);
+      if (breadthArc) {
+        breadthArc.style.strokeDasharray = (pct / 100 * BREADTH_ARC_LEN).toFixed(1) + ' ' + BREADTH_ARC_LEN;
+      }
+      if (breadthNeedle) {
+        breadthNeedle.setAttribute('x2', nx.toFixed(1));
+        breadthNeedle.setAttribute('y2', ny.toFixed(1));
+        breadthNeedle.setAttribute('stroke', col);
+      }
+      [breadthMarker, breadthMarkerGlow].forEach(function (el) {
+        if (!el) return;
+        el.setAttribute('cx', mx.toFixed(1));
+        el.setAttribute('cy', my.toFixed(1));
+        el.setAttribute('fill', col);
       });
-      plBuy.addEventListener('input', plCompute);
-      plQty.addEventListener('input', plCompute);
-      plCompute();
-    }
-    refreshMarket();
-    window.setInterval(refreshMarket, 30000);
+      if (breadthValue) {
+        breadthValue.textContent = Math.round(pct) + '%';
+        breadthValue.style.color = col;
+      }
+      if (breadthLabel) {
+        breadthLabel.textContent = (pct < 35 ? 'Weak breadth' : pct <= 55 ? 'Mixed breadth' : 'Strong breadth') + ' - advancing';
+        breadthLabel.style.color = col;
+        breadthLabel.style.borderColor = col;
+        breadthLabel.style.background = col + '1f';
+      }
+      if (breadthCounts) breadthCounts.textContent = up + ' up · ' + down + ' down · ' + flat + ' flat';
+      if (breadthGauge) breadthGauge.hidden = false;
+      if (breadthStatus) {
+        breadthStatus.textContent = 'Counted from the popular stocks in the snapshot above, live from NSE.';
+        breadthStatus.classList.remove('error');
+      }
+    });
   }
 
   /* ---------------------------------------------------------- top movers */
-  var moversCard = document.getElementById('moversCard');
   if (moversCard) {
     var gainersList = document.getElementById('gainersList');
     var losersList = document.getElementById('losersList');
     var moversStatus = document.getElementById('moversStatus');
-    var MOVERS_EXCLUDED = {
-      USDC: 1, FDUSD: 1, TUSD: 1, DAI: 1, USD1: 1, XUSD: 1, BUSD: 1,
-      EUR: 1, GBP: 1, JPY: 1, TRY: 1, BRL: 1, ARS: 1, UAH: 1, RUB: 1,
-      NGN: 1, AUD: 1, ZAR: 1, MXN: 1, AED: 1, SAR: 1, IDR: 1, VND: 1,
-      PHP: 1, PKR: 1, BDT: 1, KES: 1
-    };
-    function fmtMoverPrice(p) {
-      if (p >= 100) return '$' + p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      if (p >= 1) return '$' + p.toFixed(2);
-      if (p >= 0.01) return '$' + p.toFixed(4);
-      return '$' + parseFloat(p.toPrecision(3)).toString();
-    }
-    function moverRow(rank, row) {
+    function moverRow(rank, q) {
       var li = document.createElement('li');
       li.className = 'mover-row';
       var rankEl = document.createElement('span');
       rankEl.className = 'mover-rank';
       rankEl.textContent = String(rank);
-      var symEl = document.createElement('span');
-      symEl.className = 'mover-sym';
-      symEl.textContent = row.base;
+      var nameEl = document.createElement('span');
+      nameEl.className = 'mover-sym';
+      nameEl.textContent = q.name;
       var priceEl = document.createElement('span');
       priceEl.className = 'mover-price';
-      priceEl.textContent = fmtMoverPrice(row.price);
+      priceEl.textContent = inrFmt(q.price, 2);
       var chip = document.createElement('span');
-      chip.className = 'chip ' + (row.change >= 0 ? 'up' : 'down');
-      chip.textContent = (row.change >= 0 ? '+' : '') + row.change.toFixed(2) + '%';
+      chip.className = 'chip ' + (q.changePct >= 0 ? 'up' : 'down');
+      chip.textContent = pctFmt(q.changePct);
       li.appendChild(rankEl);
-      li.appendChild(symEl);
+      li.appendChild(nameEl);
       li.appendChild(priceEl);
       li.appendChild(chip);
       return li;
     }
-    function loadMovers() {
-      fetchJson(BINANCE + '/api/v3/ticker/24hr?type=MINI')
-        .then(function (rows) {
-          var clean = [];
-          rows.forEach(function (t) {
-            if (!/USDT$/.test(t.symbol)) return;
-            if (/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol)) return;
-            var base = t.symbol.slice(0, -4);
-            if (MOVERS_EXCLUDED[base]) return;
-            var open = parseFloat(t.openPrice);
-            var last = parseFloat(t.lastPrice);
-            var vol = parseFloat(t.quoteVolume);
-            if (!(open > 0) || !(vol >= 1000000)) return;
-            clean.push({ base: base, price: last, change: ((last - open) / open) * 100 });
-          });
-          clean.sort(function (a, b) { return b.change - a.change; });
-          var gainers = clean.slice(0, 5);
-          var losers = clean.slice(-5).reverse();
-          gainersList.innerHTML = '';
-          losersList.innerHTML = '';
-          gainers.forEach(function (row, i) { gainersList.appendChild(moverRow(i + 1, row)); });
-          losers.forEach(function (row, i) { losersList.appendChild(moverRow(i + 1, row)); });
-          moversStatus.textContent = 'Live from Binance. Updates every minute.';
-          moversStatus.classList.remove('error');
-        })
-        .catch(function () {
-          if (!gainersList.children.length) {
-            moversStatus.textContent = 'Live feed unavailable';
-            moversStatus.classList.add('error');
-          }
-        });
-    }
-    loadMovers();
-    window.setInterval(loadMovers, 60000);
-  }
-
-  /* ------------------------------------------------------- Bitcoin DCA */
-  function simulateDca(opens, lastClose, fxRate, monthly) {
-    var usdMonthly = monthly / fxRate;
-    var btc = 0;
-    for (var i = 0; i < opens.length; i++) {
-      btc += usdMonthly / opens[i];
-    }
-    var invested = monthly * opens.length;
-    var valueInr = btc * lastClose * fxRate;
-    var gain = valueInr - invested;
-    return {
-      months: opens.length,
-      invested: invested,
-      btc: btc,
-      valueInr: valueInr,
-      gain: gain,
-      pct: invested > 0 ? (gain / invested) * 100 : 0
-    };
-  }
-
-  var dcaCalc = document.getElementById('dcaCalc');
-  if (dcaCalc) {
-    var dcaMonthly = document.getElementById('dcaMonthly');
-    var dcaMonthlyNum = document.getElementById('dcaMonthlyNum');
-    var dcaStatus = document.getElementById('dcaStatus');
-    var dcaInvested = document.getElementById('dcaInvested');
-    var dcaBtc = document.getElementById('dcaBtc');
-    var dcaValue = document.getElementById('dcaValue');
-    var dcaGain = document.getElementById('dcaGain');
-    var dcaGainBox = document.getElementById('dcaGainBox');
-    var dcaYears = 3;
-    var dcaCache = {};
-    var dcaFx = null;
-
-    function fmtBtc(b) {
-      return parseFloat(b.toFixed(6)).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' BTC';
-    }
-    function dcaCompute() {
-      var entry = dcaCache[dcaYears];
-      if (!entry || !dcaFx) return;
-      var monthly = parseFloat(dcaMonthly.value) || 0;
-      var res = simulateDca(entry.opens, entry.lastClose, dcaFx, monthly);
-      dcaInvested.textContent = inrFmt(res.invested);
-      dcaBtc.textContent = fmtBtc(res.btc);
-      dcaValue.textContent = inrFmt(res.valueInr);
-      var sign = res.gain > 0 ? '+' : (res.gain < 0 ? '-' : '');
-      dcaGain.textContent = sign + inrFmt(Math.abs(res.gain)) + ' (' + sign + Math.abs(res.pct).toFixed(2) + '%)';
-      dcaGainBox.classList.toggle('loss', res.gain < 0);
-      dcaStatus.hidden = true;
-    }
-    function dcaLoad() {
-      if (dcaCache[dcaYears] && dcaFx) {
-        dcaCompute();
+    onMarketQuotes(function (quotes, ok) {
+      if (!ok) {
+        if (moversStatus) moversStatus.textContent = 'Live feed unavailable. Please refresh.';
         return;
       }
-      dcaStatus.hidden = false;
-      dcaStatus.textContent = 'Loading live data...';
-      dcaStatus.classList.remove('error');
-      var months = dcaYears * 12;
-      var klineP = fetchJson(BINANCE + '/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=' + months)
-        .then(function (rows) {
-          dcaCache[dcaYears] = {
-            opens: rows.map(function (k) { return parseFloat(k[1]); }),
-            lastClose: parseFloat(rows[rows.length - 1][4])
-          };
-        });
-      var fxP = dcaFx ? Promise.resolve() : loadInrRate().then(function (rate) { dcaFx = rate; });
-      Promise.all([klineP, fxP]).then(dcaCompute).catch(function () {
-        dcaStatus.textContent = 'Live feed unavailable';
-        dcaStatus.classList.add('error');
+      var stocks = quotes.filter(function (q) { return q.symbol.indexOf('.NS') !== -1; });
+      var sorted = stocks.slice().sort(function (a, b) { return b.changePct - a.changePct; });
+      gainersList.innerHTML = '';
+      losersList.innerHTML = '';
+      sorted.slice(0, 5).forEach(function (q, i) { gainersList.appendChild(moverRow(i + 1, q)); });
+      sorted.slice(-5).reverse().forEach(function (q, i) { losersList.appendChild(moverRow(i + 1, q)); });
+      if (moversStatus) moversStatus.textContent = 'From the popular stocks in the snapshot above, live from NSE.';
+    });
+  }
+
+  /* --------------------------------------- brokerage and charges tool
+   * Standard published Indian charges, computed locally. Delivery:
+   * brokerage 0.1% of turnover, STT 0.1% of turnover, exchange charges
+   * 0.00297% of turnover, GST 18% on (brokerage + exchange charges),
+   * SEBI charges 0.0001% of turnover, stamp duty 0.015% on the buy
+   * side. Intraday: brokerage 0.03% of turnover, STT 0.025% on the
+   * sell side only, stamp duty 0.003% on the buy side, rest the same. */
+  var chargesCard = document.getElementById('chargesCard');
+  if (chargesCard) {
+    var chBuy = document.getElementById('chBuy');
+    var chSell = document.getElementById('chSell');
+    var chQty = document.getElementById('chQty');
+    var chType = document.getElementById('chType');
+    var chargesBreakup = document.getElementById('chargesBreakup');
+    var chargesTotal = document.getElementById('chargesTotal');
+    var chargesNet = document.getElementById('chargesNet');
+    var chargesNetBox = document.getElementById('chargesNetBox');
+    function chNum(el) {
+      var v = parseFloat(el.value);
+      return isFinite(v) && v > 0 ? v : 0;
+    }
+    function chRow(label, value) {
+      var div = document.createElement('div');
+      div.className = 'chart-row';
+      var s = document.createElement('span');
+      s.textContent = label;
+      var b = document.createElement('b');
+      b.textContent = inrFmt(value, 2);
+      div.appendChild(s);
+      div.appendChild(b);
+      return div;
+    }
+    function chCalc() {
+      var buyValue = chNum(chBuy) * chNum(chQty);
+      var sellValue = chNum(chSell) * chNum(chQty);
+      var turnover = buyValue + sellValue;
+      var intraday = chType.value === 'intraday';
+      var brokerage = turnover * (intraday ? 0.0003 : 0.001);
+      var stt = intraday ? sellValue * 0.00025 : turnover * 0.001;
+      var exchange = turnover * 0.0000297;
+      var gst = (brokerage + exchange) * 0.18;
+      var sebi = turnover * 0.000001;
+      var stamp = buyValue * (intraday ? 0.00003 : 0.00015);
+      var total = brokerage + stt + exchange + gst + sebi + stamp;
+      var net = (sellValue - buyValue) - total;
+      chargesBreakup.innerHTML = '';
+      chargesBreakup.appendChild(chRow('Brokerage', brokerage));
+      chargesBreakup.appendChild(chRow('STT', stt));
+      chargesBreakup.appendChild(chRow('Exchange charges', exchange));
+      chargesBreakup.appendChild(chRow('GST', gst));
+      chargesBreakup.appendChild(chRow('SEBI charges', sebi));
+      chargesBreakup.appendChild(chRow('Stamp duty', stamp));
+      chargesTotal.textContent = inrFmt(total, 2);
+      chargesNet.textContent = (net < 0 ? '-' : '') + inrFmt(Math.abs(net), 2);
+      chargesNetBox.classList.toggle('loss', net < 0);
+    }
+    [chBuy, chSell, chQty].forEach(function (el) { el.addEventListener('input', chCalc); });
+    chType.addEventListener('change', chCalc);
+    chCalc();
+  }
+
+  /* ------------------------------------------------ profit and loss tool */
+  var plCard = document.getElementById('plCard');
+  if (plCard) {
+    var plBuy = document.getElementById('plBuy');
+    var plQty = document.getElementById('plQty');
+    var plSell = document.getElementById('plSell');
+    var plPaid = document.getElementById('plPaid');
+    var plValue = document.getElementById('plValue');
+    var plResult = document.getElementById('plResult');
+    var plResultBox = document.getElementById('plResultBox');
+    function plCompute() {
+      var buy = parseFloat(plBuy.value) || 0;
+      var qty = parseFloat(plQty.value) || 0;
+      var sell = parseFloat(plSell.value) || 0;
+      var paidAmt = buy * qty;
+      var valueAmt = sell * qty;
+      var diff = valueAmt - paidAmt;
+      var pct = paidAmt > 0 ? (diff / paidAmt) * 100 : 0;
+      plPaid.textContent = inrFmt(paidAmt, 2);
+      plValue.textContent = inrFmt(valueAmt, 2);
+      var sign = diff > 0 ? '+' : (diff < 0 ? '-' : '');
+      plResult.textContent = sign + inrFmt(Math.abs(diff), 2) + ' (' + sign + Math.abs(pct).toFixed(2) + '%)';
+      plResultBox.classList.toggle('loss', diff < 0);
+    }
+    [plBuy, plQty, plSell].forEach(function (el) { el.addEventListener('input', plCompute); });
+    plCompute();
+  }
+
+  /* ----------------------------------------- candlestick pattern guide
+   * Each pattern is drawn from simple OHLC candle data on a 0 to 100
+   * scale: green when the close is above the open, red otherwise. */
+  var candleCard = document.getElementById('candleCard');
+  if (candleCard) {
+    var candleCanvas = document.getElementById('candleCanvas');
+    var candleMeaning = document.getElementById('candleMeaning');
+    var candleBtns = candleCard.querySelectorAll('[data-pattern]');
+    var CANDLE_PATTERNS = {
+      hammer: [{ o: 70, c: 62, h: 72, l: 58 }, { o: 62, c: 54, h: 64, l: 50 }, { o: 46, c: 50, h: 52, l: 18 }],
+      doji: [{ o: 60, c: 52, h: 63, l: 49 }, { o: 50, c: 50, h: 66, l: 34 }],
+      bullEngulf: [{ o: 56, c: 46, h: 58, l: 43 }, { o: 44, c: 60, h: 62, l: 42 }],
+      bearEngulf: [{ o: 44, c: 54, h: 56, l: 42 }, { o: 56, c: 42, h: 58, l: 40 }],
+      morningStar: [{ o: 66, c: 48, h: 68, l: 45 }, { o: 44, c: 42, h: 47, l: 39 }, { o: 45, c: 64, h: 66, l: 43 }],
+      eveningStar: [{ o: 40, c: 58, h: 60, l: 38 }, { o: 62, c: 60, h: 65, l: 57 }, { o: 58, c: 40, h: 60, l: 37 }],
+      shootingStar: [{ o: 52, c: 60, h: 62, l: 50 }, { o: 62, c: 66, h: 64, l: 60 }, { o: 64, c: 60, h: 92, l: 58 }]
+    };
+    var candleCurrent = 'hammer';
+    function candleDraw() {
+      if (!candleCanvas || !candleCanvas.getContext) return;
+      var dpr = window.devicePixelRatio || 1;
+      var w = candleCanvas.clientWidth;
+      var h = candleCanvas.clientHeight;
+      if (!w || !h) return;
+      if (candleCanvas.width !== Math.round(w * dpr) || candleCanvas.height !== Math.round(h * dpr)) {
+        candleCanvas.width = Math.round(w * dpr);
+        candleCanvas.height = Math.round(h * dpr);
+      }
+      var ctx = candleCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      var light = document.documentElement.getAttribute('data-theme') === 'light';
+      var grid = light ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)';
+      var padTop = 14, padBottom = 14;
+      function y(v) { return padTop + (1 - v / 100) * (h - padTop - padBottom); }
+      ctx.strokeStyle = grid;
+      ctx.lineWidth = 1;
+      [20, 40, 60, 80].forEach(function (v) {
+        ctx.beginPath();
+        ctx.moveTo(0, y(v));
+        ctx.lineTo(w, y(v));
+        ctx.stroke();
+      });
+      var candles = CANDLE_PATTERNS[candleCurrent] || [];
+      var slot = w / candles.length;
+      var bodyW = Math.min(64, slot * 0.42);
+      candles.forEach(function (cd, i) {
+        var cx = slot * i + slot / 2;
+        var color = cd.c >= cd.o ? '#0ecb81' : '#f6465d';
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, y(cd.h));
+        ctx.lineTo(cx, y(cd.l));
+        ctx.stroke();
+        var top = y(Math.max(cd.o, cd.c));
+        var height = Math.max(3, Math.abs(y(cd.o) - y(cd.c)));
+        ctx.fillRect(cx - bodyW / 2, top, bodyW, height);
       });
     }
-    dcaMonthly.addEventListener('input', function () {
-      dcaMonthlyNum.value = dcaMonthly.value;
-      dcaCompute();
+    function candleSelect(name) {
+      if (!CANDLE_PATTERNS[name]) return;
+      candleCurrent = name;
+      candleBtns.forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-pattern') === name); });
+      if (candleMeaning) {
+        candleMeaning.setAttribute('data-i18n', 'home.candle.' + name + '.meaning');
+        var lang = document.documentElement.getAttribute('lang') === 'hi' ? 'hi' : 'en';
+        var dict = window.stockedgeI18n && window.stockedgeI18n.strings;
+        var text = (dict && dict[lang] && dict[lang]['home.candle.' + name + '.meaning']) ||
+          (dict && dict.en && dict.en['home.candle.' + name + '.meaning']);
+        if (text) candleMeaning.textContent = text;
+      }
+      candleDraw();
+    }
+    candleBtns.forEach(function (b) {
+      b.addEventListener('click', function () { candleSelect(b.getAttribute('data-pattern')); });
     });
-    dcaMonthlyNum.addEventListener('input', function () {
-      var v = parseFloat(dcaMonthlyNum.value);
-      if (isNaN(v)) return;
-      dcaMonthly.value = String(Math.min(100000, Math.max(1000, v)));
-      dcaCompute();
-    });
-    dcaMonthlyNum.addEventListener('change', function () {
-      dcaMonthlyNum.value = dcaMonthly.value;
-    });
-    var periodBtns = document.querySelectorAll('#dcaPeriods button');
-    periodBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        periodBtns.forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        dcaYears = parseInt(btn.getAttribute('data-years'), 10) || 3;
-        dcaLoad();
-      });
-    });
-    dcaLoad();
+    window.addEventListener('resize', candleDraw);
+    candleDraw();
   }
 })();
