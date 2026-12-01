@@ -33,7 +33,7 @@
 .admin-page { display: none; }
 .admin-page.active { display: block; animation: fadein 0.2s ease; }
 
-.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 22px; }
 .stat-card {
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
   display: flex; flex-direction: column; gap: 4px;

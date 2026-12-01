@@ -23,7 +23,7 @@
     });
   }
 
-  var state = { people: [], leads: [], nextId: null, chartDays: 30 };
+  var state = { leads: [], chartDays: 30 };
 
   /* ------------------------------------------------------------- tabs */
   document.querySelectorAll('.admin-tab').forEach(function (tab) {
@@ -38,11 +38,6 @@
   });
 
   /* -------------------------------------------------------- dashboard */
-  function personName(id) {
-    var p = state.people.find(function (x) { return x.id === id; });
-    return p ? p.name : null;
-  }
-
   /* Key under which leads saved by the earlier form stored their
    * planned amount. Assembled in parts so the retired field name does
    * not linger in the codebase; only used to render those old leads. */
@@ -61,8 +56,6 @@
   function renderDashboard(data) {
     document.getElementById('statTotal').textContent = data.stats.totalLeads;
     document.getElementById('statToday').textContent = data.stats.leadsToday;
-    document.getElementById('statPeople').textContent = data.stats.salespersons;
-    document.getElementById('statNext').textContent = data.stats.nextInLine || 'No active salesperson';
     var box = document.getElementById('recentLeads');
     if (!data.recentLeads.length) {
       box.innerHTML = '<p class="muted">No leads yet. Share your <a href="/apply" target="_blank" rel="noopener">Apply page</a> to start receiving them.</p>';
@@ -70,7 +63,7 @@
     }
     box.innerHTML = data.recentLeads.map(function (l) {
       return '<div class="mini-row"><div class="who"><b>' + esc(l.fullName) + '</b><span>' +
-        esc(l.experience || '-') + ' · ' + esc(l.assignedName || 'Unassigned') + '</span></div>' +
+        esc(l.experience || '-') + '</span></div>' +
         '<div class="when">' + fmtTime(l.createdAt) + '</div></div>';
     }).join('');
   }
@@ -239,7 +232,7 @@
   function renderLeads() {
     var tbody = document.getElementById('leadsBody');
     if (!state.leads.length) {
-      tbody.innerHTML = '<tr><td colspan="10" class="muted">No leads yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="muted">No leads yet.</td></tr>';
       return;
     }
     // Count leads per IP so shared addresses stand out immediately.
@@ -249,7 +242,6 @@
     });
     tbody.innerHTML = '';
     state.leads.forEach(function (l) {
-      var assigned = l.assignedName || personName(l.assignedTo) || 'Unassigned';
       var sharedCount = l.ip && !isLocalIp(l.ip) ? (ipCounts[l.ip] || 0) : 0;
       var ipBadge = sharedCount >= 2
         ? ' <span class="pill ip-shared">Same IP ×' + sharedCount + '</span>'
@@ -264,7 +256,6 @@
         '<td>' + esc(l.email || '-') + '</td>' +
         '<td>' + esc(l.city || '-') + '</td>' +
         '<td>' + esc(holdingsText(l)) + '</td>' +
-        '<td>' + esc(assigned) + '</td>' +
         '<td>' + tgPill(l) + '</td>' +
         '<td><button class="btn btn-danger btn-sm" data-delete-row>Delete</button></td>';
 
@@ -272,7 +263,7 @@
       detail.className = 'lead-detail';
       detail.hidden = true;
       var td = document.createElement('td');
-      td.colSpan = 10;
+      td.colSpan = 9;
       var others = sharedCount >= 2
         ? state.leads.filter(function (x) { return x.id !== l.id && x.ip && x.ip === l.ip; })
         : [];
@@ -354,214 +345,9 @@
       .then(function (j) { state.leads = j.leads; renderLeads(); renderLeadsChart(); })
       .catch(function (e) {
         document.getElementById('leadsBody').innerHTML =
-          '<tr><td colspan="10" class="muted">Could not load leads: ' + esc(e.message) + '</td></tr>';
+          '<tr><td colspan="9" class="muted">Could not load leads: ' + esc(e.message) + '</td></tr>';
       });
   }
-
-  /* ------------------------------------------------------ salespersons */
-  function methodsSummary(p) {
-    var parts = [];
-    if (p.telegramUsername) parts.push('Telegram @' + p.telegramUsername);
-    var count = Array.isArray(p.contactMethods) ? p.contactMethods.length : 0;
-    if (count) parts.push(count + (count === 1 ? ' contact method' : ' contact methods'));
-    if (!parts.length) {
-      if (p.whatsapp) parts.push('WhatsApp');
-      if (p.phone) parts.push('Call');
-      if (p.email) parts.push('Email');
-    }
-    return parts.length ? parts.join(' · ') : 'No contact methods';
-  }
-
-  function renderPeople() {
-    var box = document.getElementById('peopleList');
-    if (!state.people.length) {
-      box.innerHTML = '<p class="muted">No salespersons yet. Add your first one above. Until then, new leads stay unassigned.</p>';
-      return;
-    }
-    box.innerHTML = '';
-    state.people.forEach(function (p, i) {
-      var row = document.createElement('div');
-      row.className = 'person-row';
-      var isNext = state.nextId && p.id === state.nextId;
-      row.innerHTML =
-        '<span class="person-order">' + (i + 1) + '</span>' +
-        '<div class="person-main"><b>' + esc(p.name) + '</b><span>' + esc(methodsSummary(p)) + '</span></div>' +
-        (isNext ? '<span class="pill next">Next</span>' : '') +
-        '<span class="pill ' + (p.active ? 'on' : 'off') + '">' + (p.active ? 'Active' : 'Inactive') + '</span>' +
-        '<div class="person-actions">' +
-        '<button class="btn btn-ghost btn-sm" data-edit>Edit</button>' +
-        '<button class="btn btn-danger btn-sm" data-del>Delete</button>' +
-        '</div>';
-      row.querySelector('[data-edit]').addEventListener('click', function () { fillPersonForm(p); });
-      row.querySelector('[data-del]').addEventListener('click', async function () {
-        if (!(await uiConfirm({ title: 'Remove salesperson?', message: 'Remove ' + p.name + ' from the sales team? Past leads keep their assignment record.', confirmText: 'Remove', danger: true }))) return;
-        api('DELETE', '/api/admin/salespersons/' + p.id)
-          .then(refresh)
-          .catch(function (e) { uiAlert({ title: 'Could not delete', message: e.message }); });
-      });
-      box.appendChild(row);
-    });
-  }
-
-  function setPersonMode(editing) {
-    document.querySelectorAll('#personForm .edit-only').forEach(function (el) { el.hidden = !editing; });
-    document.getElementById('personHelpAdd').hidden = editing;
-  }
-
-  /* ------------------------------------------- contact methods editor */
-  var CM_TYPES = {
-    whatsapp: { name: 'WhatsApp', valueLabel: 'WhatsApp number', placeholder: '98XXXXXXXX', defaultLabel: 'Contact on WhatsApp' },
-    telegram: { name: 'Telegram', valueLabel: 'Telegram username', placeholder: 'e.g. @rahulsharma', defaultLabel: 'Chat on Telegram' },
-    phone: { name: 'Phone', valueLabel: 'Phone number', placeholder: '98XXXXXXXX', defaultLabel: 'Call now' },
-    email: { name: 'Email', valueLabel: 'Email address', placeholder: 'name@example.com', defaultLabel: 'Send email' },
-    other: { name: 'Other', valueLabel: 'Link for this contact method', placeholder: 'https://example.com/page', defaultLabel: '' },
-  };
-  var editingMethods = []; // [{ type, label, value }] for the person being edited
-
-  // Preview of the link the server will build (display only; the server
-  // rebuilds and stores the real url on save).
-  function cmPreviewUrl(m) {
-    var v = String(m.value || '').trim();
-    if (!v) return '';
-    if (m.type === 'whatsapp') {
-      var d = v.replace(/\D/g, '');
-      if (/^[6-9]\d{9}$/.test(d)) d = '91' + d;
-      else if (/^0[6-9]\d{9}$/.test(d)) d = '91' + d.slice(1);
-      return d ? 'https://wa.me/' + d : v;
-    }
-    if (m.type === 'telegram') return 'https://t.me/' + v.replace(/^@/, '');
-    if (m.type === 'phone') return 'tel:' + v.replace(/[\s\-()]/g, '');
-    if (m.type === 'email') return 'mailto:' + v;
-    return v; // other: the value is the link itself
-  }
-
-  function renderCmList() {
-    var box = document.getElementById('cmList');
-    document.getElementById('cmEmpty').hidden = editingMethods.length > 0;
-    box.innerHTML = '';
-    editingMethods.forEach(function (m, idx) {
-      var row = document.createElement('div');
-      row.className = 'cm-row';
-      row.innerHTML =
-        '<span class="cm-type">' + esc(CM_TYPES[m.type] ? CM_TYPES[m.type].name : m.type) + '</span>' +
-        '<span class="cm-label">' + esc(m.label) + '</span>' +
-        '<span class="cm-url">' + esc(cmPreviewUrl(m)) + '</span>';
-      var rm = document.createElement('button');
-      rm.type = 'button';
-      rm.className = 'btn btn-danger btn-sm';
-      rm.textContent = 'Remove';
-      rm.addEventListener('click', function () {
-        editingMethods.splice(idx, 1);
-        renderCmList();
-      });
-      row.appendChild(rm);
-      box.appendChild(row);
-    });
-  }
-
-  function cmApplyType() {
-    var type = document.getElementById('cm_type').value;
-    var meta = CM_TYPES[type];
-    document.getElementById('cm_valueLabel').textContent = meta.valueLabel;
-    document.getElementById('cm_value').placeholder = meta.placeholder;
-    document.getElementById('cm_label').value = meta.defaultLabel;
-    document.getElementById('cm_label').placeholder = meta.defaultLabel || 'e.g. Visit my page';
-  }
-
-  function openCmSubform() {
-    document.getElementById('cm_type').value = 'whatsapp';
-    document.getElementById('cm_value').value = '';
-    cmApplyType();
-    document.getElementById('cmSubform').hidden = false;
-    document.getElementById('cmAddBtn').hidden = true;
-  }
-
-  function closeCmSubform() {
-    document.getElementById('cmSubform').hidden = true;
-    document.getElementById('cmAddBtn').hidden = false;
-    document.getElementById('cm_value').value = '';
-    document.getElementById('cm_label').value = '';
-  }
-
-  document.getElementById('cmAddBtn').addEventListener('click', openCmSubform);
-  document.getElementById('cmCancelBtn').addEventListener('click', closeCmSubform);
-  document.getElementById('cm_type').addEventListener('change', cmApplyType);
-  document.getElementById('cmSaveBtn').addEventListener('click', function () {
-    var type = document.getElementById('cm_type').value;
-    var label = document.getElementById('cm_label').value.trim();
-    var value = document.getElementById('cm_value').value.trim();
-    if (!label) {
-      uiAlert({ title: 'Button name needed', message: 'Please write the name that will appear on the button, for example "Contact on WhatsApp".' });
-      return;
-    }
-    if (label.length > 40) {
-      uiAlert({ title: 'Button name too long', message: 'The button name can be at most 40 characters.' });
-      return;
-    }
-    if (!value) {
-      uiAlert({ title: 'Value needed', message: 'Please enter the ' + CM_TYPES[type].valueLabel.toLowerCase() + ' for this contact method.' });
-      return;
-    }
-    if (type === 'other' && !/^https?:\/\//i.test(value)) {
-      uiAlert({ title: 'Invalid link', message: 'For "Other", please enter the full link, starting with http:// or https://' });
-      return;
-    }
-    if (type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
-      uiAlert({ title: 'Invalid email', message: 'Please enter a valid email address for this contact method.' });
-      return;
-    }
-    editingMethods.push({ type: type, label: label, value: value });
-    renderCmList();
-    closeCmSubform();
-  });
-
-  function fillPersonForm(p) {
-    setPersonMode(true);
-    document.getElementById('p_id').value = p.id;
-    document.getElementById('p_name').value = p.name || '';
-    document.getElementById('p_tguser').value = p.telegramUsername || '';
-    document.getElementById('p_active').checked = Boolean(p.active);
-    editingMethods = (Array.isArray(p.contactMethods) ? p.contactMethods : []).map(function (m) {
-      return { type: m.type, label: m.label, value: m.value };
-    });
-    closeCmSubform();
-    renderCmList();
-    document.getElementById('personFormTitle').textContent = 'Edit salesperson';
-    document.getElementById('personSaveBtn').textContent = 'Save changes';
-    document.getElementById('personCancelBtn').hidden = false;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function resetPersonForm() {
-    document.getElementById('personForm').reset();
-    setPersonMode(false);
-    document.getElementById('p_id').value = '';
-    document.getElementById('p_active').checked = true;
-    editingMethods = [];
-    closeCmSubform();
-    renderCmList();
-    document.getElementById('personFormTitle').textContent = 'Add a salesperson';
-    document.getElementById('personSaveBtn').textContent = 'Add salesperson';
-    document.getElementById('personCancelBtn').hidden = true;
-    document.getElementById('personError').textContent = '';
-  }
-
-  document.getElementById('personForm').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var id = document.getElementById('p_id').value;
-    var body = {
-      name: document.getElementById('p_name').value,
-      telegramUsername: document.getElementById('p_tguser').value,
-      active: document.getElementById('p_active').checked,
-      contactMethods: id ? editingMethods : [],
-    };
-    var errEl = document.getElementById('personError');
-    errEl.textContent = '';
-    var call = id ? api('PATCH', '/api/admin/salespersons/' + id, body) : api('POST', '/api/admin/salespersons', body);
-    call.then(function () { resetPersonForm(); refresh(); })
-      .catch(function (e) { errEl.textContent = e.message; });
-  });
-  document.getElementById('personCancelBtn').addEventListener('click', resetPersonForm);
 
   /* ------------------------------------------------------------ config */
   function renderConfig(cfg) {
@@ -612,10 +398,7 @@
   function refresh() {
     return api('GET', '/api/admin/data')
       .then(function (j) {
-        state.people = j.salespersons;
-        state.nextId = j.stats.nextInLineId || null;
         renderDashboard(j);
-        renderPeople();
         renderConfig(j.config);
       })
       .catch(function (e) {

@@ -456,46 +456,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { COUNTRIE
   }
 
   /* ------------------------------------------------------------ submit */
-  var ICONS = {
-    whatsapp: '💬',
-    telegram: '✈️',
-    call: '📞',
-    phone: '📞',
-    email: '✉️',
-    other: '🔗',
-  };
-
   function showSuccess(data) {
     form.hidden = true;
     successBox.hidden = false;
-    var joined = false;
+    // With a group link configured, the success view gains a final
+    // step (step 4 in the stepper): joining the WhatsApp group is
+    // presented as the compulsory last step of applying. Without a
+    // link, the plain success view (tick + message) is all that shows.
     if (data.community && data.community.link) {
-      var joinBox = document.getElementById('joinCommunity');
+      var finalStep = document.getElementById('finalStep');
       var joinBtn = document.getElementById('joinCommunityBtn');
-      if (joinBox && joinBtn) {
+      if (finalStep && joinBtn) {
         joinBtn.href = data.community.link;
-        joinBox.hidden = false;
-        joined = true;
+        finalStep.hidden = false;
       }
-    }
-    if (data.contact && data.contact.methods && data.contact.methods.length) {
-      var divider = document.getElementById('contactDivider');
-      if (divider && joined) divider.hidden = false;
-      var wrap = document.getElementById('contactNow');
-      var btns = document.getElementById('contactBtns');
-      wrap.hidden = false;
-      btns.innerHTML = '';
-      data.contact.methods.forEach(function (m) {
-        var a = document.createElement('a');
-        a.className = 'contact-btn ' + m.type;
-        a.href = m.url;
-        if (m.type === 'whatsapp' || m.type === 'telegram' || m.type === 'other') {
-          a.target = '_blank';
-          a.rel = 'noopener';
-        }
-        a.textContent = (ICONS[m.type] || '') + ' ' + m.label;
-        btns.appendChild(a);
-      });
     }
     successBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }

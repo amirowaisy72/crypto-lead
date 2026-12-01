@@ -6,12 +6,11 @@
  *   npm install && npm start        (PORT env, default 3000)
  *
  * Public pages:  /  /about  /services  /contact  /privacy  /terms  /apply
- * Public API:    POST /api/apply   (lead capture -> round-robin assign
- *                                   -> Telegram group alert with mention)
+ * Public API:    POST /api/apply   (lead capture -> Telegram group alert)
  * Admin:         /admin (password login, signed session cookie)
- *                Dashboard, Leads (with private notes), Sales Persons
- *                (CRUD + round-robin order), Configurations (site name,
- *                Telegram bot/group, apply-form style, setup guideline).
+ *                Dashboard, Leads (with private notes), Configurations
+ *                (site name, Telegram bot/group, apply-form style,
+ *                setup guideline).
  *
  * Data lives in lib/store.js: Upstash Redis when KV_REST_API_URL /
  * KV_REST_API_TOKEN are set (live cloud mode), else local JSON files.
@@ -343,7 +342,7 @@ function layout({ title, description, active, content, siteName, bodyClass = '',
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>(function(){var t='dark';try{t=localStorage.getItem('stockedge-theme')||'dark';}catch(e){}if(t!=='light'){t='dark';}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('reveal-on');})();</script>
-<link rel="stylesheet" href="/css/style.css?v=13">
+<link rel="stylesheet" href="/css/style.css?v=14">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="${bodyClass}">
@@ -416,7 +415,7 @@ ${content}
   </div>
 </footer>${waButton}
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/i18n.js?v=3"></script>
+<script src="/js/i18n.js?v=4"></script>
 <script src="/js/main.js?v=7"></script>
 </body>
 </html>`;
@@ -569,15 +568,19 @@ function applyPageHtml(style, siteName) {
         </div>
         <h2 data-i18n="apply.success.welcome">Welcome to ${name}.</h2>
         <p class="success-msg" data-i18n="apply.success.msg">You have successfully applied!</p>
-        <div id="joinCommunity" class="join-box" hidden>
-          <p class="join-step" data-i18n="apply.success.joinStep">One last step: your application completes when you join the learning group.</p>
+        <div id="finalStep" class="final-step" hidden>
+          <ol class="steps-bar success-steps">
+            <li class="step-dot done"><span>✓</span><em data-i18n="apply.step.personal">Personal details</em></li>
+            <li class="step-line done"></li>
+            <li class="step-dot done"><span>✓</span><em data-i18n="apply.step.profile">Your experience</em></li>
+            <li class="step-line done"></li>
+            <li class="step-dot done"><span>✓</span><em data-i18n="apply.step.review">Review &amp; submit</em></li>
+            <li class="step-line"></li>
+            <li class="step-dot active"><span>4</span><em data-i18n="apply.step.join">Join the group</em></li>
+          </ol>
+          <h3 class="final-step-title" data-i18n="apply.success.finalStepTitle">Final step: join the learning group</h3>
+          <p class="final-step-text" data-i18n="apply.success.finalStepText">Your application is almost complete. Join the free WhatsApp learning group to finish and start learning.</p>
           <a id="joinCommunityBtn" class="btn-join" href="#" target="_blank" rel="noopener">${WHATSAPP_GLYPH}<span data-i18n="apply.success.joinBtn">Join Community</span></a>
-          <p class="join-note" data-i18n="apply.success.joinNote">It is free, and the daily lessons happen there.</p>
-        </div>
-        <div class="success-divider" id="contactDivider" hidden><span data-i18n="apply.success.orTeam">or talk to the team</span></div>
-        <div id="contactNow" hidden>
-          <p class="contact-now-title" data-i18n="apply.success.contactTitle">Talk to the team right now</p>
-          <div class="contact-btns" id="contactBtns"></div>
         </div>
         <a class="btn btn-ghost" href="/" data-i18n="apply.success.backHome">Back to home</a>
       </div>
@@ -590,48 +593,11 @@ function applyPageHtml(style, siteName) {
   </div>
 </section>
 <script src="/js/ui.js?v=1"></script>
-<script src="/js/apply.js?v=9"></script>`;
-}
-
-/* ---------------------------------------------------- round-robin pick */
-/** Scan from the persisted pointer for the next ACTIVE salesperson. */
-function pickNext(people, pointer) {
-  const n = people.length;
-  if (!n) return { person: null, nextPointer: pointer };
-  for (let step = 0; step < n; step++) {
-    const idx = (pointer + step) % n;
-    if (people[idx].active) return { person: people[idx], nextPointer: (idx + 1) % n };
-  }
-  return { person: null, nextPointer: pointer };
-}
-
-async function assignSalesperson() {
-  const people = await store.readAll('salespersons');
-  const meta = await store.get('meta', { rrPointer: 0 });
-  const pointer = Number.isInteger(meta.rrPointer) ? meta.rrPointer : 0;
-  const { person, nextPointer } = pickNext(people, pointer);
-  if (person) await store.set('meta', { ...meta, rrPointer: nextPointer });
-  return person;
-}
-
-async function nextInLine() {
-  const people = await store.readAll('salespersons');
-  const meta = await store.get('meta', { rrPointer: 0 });
-  const pointer = Number.isInteger(meta.rrPointer) ? meta.rrPointer : 0;
-  return pickNext(people, pointer).person;
+<script src="/js/apply.js?v=10"></script>`;
 }
 
 /* -------------------------------------------------------------- telegram */
-function telegramMention(person) {
-  if (!person) return 'Unassigned';
-  if (person.telegramUserId) {
-    return `<a href="tg://user?id=${tgEsc(person.telegramUserId)}">${tgEsc(person.name)}</a>`;
-  }
-  if (person.telegramUsername) return `@${tgEsc(String(person.telegramUsername).replace(/^@/, ''))}`;
-  return tgEsc(person.name);
-}
-
-async function sendTelegram(config, lead, person) {
+async function sendTelegram(config, lead) {
   if (!config.telegramEnabled) return { status: 'skipped' };
   if (!config.telegramBotToken || !config.telegramChatId) {
     return { status: 'skipped', error: 'Telegram is enabled but the bot token or chat ID is not configured.' };
@@ -650,7 +616,7 @@ async function sendTelegram(config, lead, person) {
   if (lead.holdsStocks === 'yes' && lead.heldStocks) lines.push(`<b>Stocks held:</b> ${tgEsc(lead.heldStocks)}`);
   if (lead.holdsStocks === 'yes' && lead.holdingAmount) lines.push(`<b>Holding value:</b> ${tgEsc(lead.holdingAmount)}`);
   if (lead.message) lines.push(`<b>Message:</b> ${tgEsc(lead.message)}`);
-  lines.push('', `<b>Assigned to:</b> ${telegramMention(person)}`);
+  lines.push('');
   if (lead.device) lines.push(`<b>Device:</b> ${tgEsc(lead.device)}`);
   if (lead.location) lines.push(`<b>Location:</b> ${tgEsc(lead.location)}`);
   if (lead.ip) lines.push(`<b>IP:</b> ${tgEsc(lead.ip)}`);
@@ -678,88 +644,6 @@ async function sendTelegram(config, lead, person) {
   } catch (err) {
     return { status: 'failed', error: String(err && err.message ? err.message : err).slice(0, 300) };
   }
-}
-
-/* --------------------------------------- salesperson contact methods */
-/**
- * A salesperson's contact methods are a list, managed in the admin panel:
- *   contactMethods: [{ type, label, value, url }]
- * type is whatsapp | telegram | phone | email | other. The url is always
- * built here on the server from the submitted value (never trusted from
- * the client), except for "other", where the owner supplies the full link
- * and we only check that it is an http(s) URL.
- */
-const CONTACT_METHOD_TYPES = ['whatsapp', 'telegram', 'phone', 'email', 'other'];
-
-function whatsappUrl(rawNumber, personName, siteName) {
-  let digits = String(rawNumber || '').replace(/\D/g, '');
-  if (/^[6-9]\d{9}$/.test(digits)) digits = '91' + digits;          // bare Indian mobile → add country code
-  else if (/^0[6-9]\d{9}$/.test(digits)) digits = '91' + digits.slice(1);
-  if (!digits) return '';
-  const greeting = encodeURIComponent(
-    `Hi ${personName}, I just applied on ${siteName} and I would like to know more about the learning community.`
-  );
-  return `https://wa.me/${digits}?text=${greeting}`;
-}
-
-function buildMethodUrl(type, value, personName, siteName) {
-  const v = String(value || '').trim();
-  if (!v) return '';
-  if (type === 'whatsapp') return whatsappUrl(v, personName, siteName);
-  if (type === 'telegram') {
-    const username = v.replace(/^@/, '').trim();
-    return username ? `https://t.me/${username}` : '';
-  }
-  if (type === 'phone') return 'tel:' + v.replace(/[\s\-()]/g, '');
-  if (type === 'email') return 'mailto:' + v;
-  return '';
-}
-
-/** Sanitise a submitted contactMethods list for storage on a person. */
-function cleanContactMethods(input, personName, siteName) {
-  if (!Array.isArray(input)) return [];
-  const out = [];
-  for (const raw of input.slice(0, 12)) {
-    if (!raw || typeof raw !== 'object') continue;
-    if (!CONTACT_METHOD_TYPES.includes(raw.type)) continue;
-    const type = raw.type;
-    const label = String(raw.label || '').trim().slice(0, 40);
-    if (!label) continue;
-    if (type === 'other') {
-      const link = String(raw.url || raw.value || '').trim().slice(0, 500);
-      if (!/^https?:\/\//i.test(link)) continue;
-      out.push({ type, label, value: link, url: link });
-      continue;
-    }
-    let value = String(raw.value || '').trim().slice(0, 120);
-    if (!value) continue;
-    if (type === 'telegram') value = value.replace(/^@/, '');
-    const url = buildMethodUrl(type, value, personName, siteName);
-    if (!url) continue;
-    out.push({ type, label, value, url });
-  }
-  return out;
-}
-
-/* ------------------------------------------- contact methods for a lead */
-function contactMethods(person, config) {
-  if (!person) return null;
-  // Preferred: the salesperson's own contact method list, in saved order.
-  if (Array.isArray(person.contactMethods) && person.contactMethods.length) {
-    const methods = [];
-    for (const m of person.contactMethods) {
-      if (!m || !m.label) continue;
-      // Rebuild typed urls from the stored value so the WhatsApp greeting
-      // always uses the current name and site name; "other" keeps its link.
-      const url = m.type === 'other' ? String(m.url || '') : buildMethodUrl(m.type, m.value, person.name, config.siteName);
-      if (url) methods.push({ type: m.type, label: m.label, url });
-    }
-    if (methods.length) return { name: person.name, methods };
-  }
-  // No contact methods means no buttons for the applicant. The Telegram
-  // username and the other internal fields are for team mentions only and
-  // are never turned into applicant-facing contact options.
-  return null;
 }
 
 /* ---------------------------------------------------------------- app */
@@ -913,7 +797,6 @@ app.post('/api/apply', async (req, res) => {
   }
 
   const config = await getConfig();
-  const person = await assignSalesperson();
   const geo = await lookupIpGeo(ip);
 
   const lead = {
@@ -930,8 +813,6 @@ app.post('/api/apply', async (req, res) => {
     heldStocks,
     holdingAmount,
     message,
-    assignedTo: person ? person.id : null,
-    assignedName: person ? person.name : null,
     note: '',
     telegramStatus: 'skipped',
     telegramError: '',
@@ -944,7 +825,7 @@ app.post('/api/apply', async (req, res) => {
 
   // Telegram alert: a failure here must never break the submission.
   try {
-    const tg = await sendTelegram(config, lead, person);
+    const tg = await sendTelegram(config, lead);
     lead.telegramStatus = tg.status;
     lead.telegramError = tg.error || '';
   } catch (err) {
@@ -962,7 +843,6 @@ app.post('/api/apply', async (req, res) => {
       ? 'You have successfully applied! Join the learning group to complete your application.'
       : 'You have successfully applied!',
     community: hasGroup ? { link: groupLink } : null,
-    contact: contactMethods(person, config),
   });
 });
 
@@ -1142,8 +1022,8 @@ function adminShell(title, content, scripts, siteName) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=13">
-<link rel="stylesheet" href="/css/admin.css?v=10">
+<link rel="stylesheet" href="/css/style.css?v=14">
+<link rel="stylesheet" href="/css/admin.css?v=11">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body class="admin-body">
@@ -1158,7 +1038,7 @@ app.get('/admin', async (req, res) => {
   await sessionSecretReady;
   if (isAuthed(req)) {
     const content = fs.readFileSync(path.join(VIEWS, 'admin.html'), 'utf8');
-    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=9"></script>', config.siteName));
+    return res.type('html').send(adminShell('Dashboard', content, '<script src="/js/ui.js?v=1"></script><script src="/js/admin.js?v=10"></script>', config.siteName));
   }
   const error = req.query.error ? '<p class="form-error">Incorrect password. Please try again.</p>' : '';
   const locked = req.query.locked ? '<p class="form-error">Too many failed attempts. Please wait 15 minutes and try again.</p>' : '';
@@ -1190,27 +1070,28 @@ app.post('/admin/logout', (req, res) => {
 
 /* ------------------------------------------------------------ admin API */
 app.get('/api/admin/data', requireAuth, async (req, res) => {
-  const [leads, people, config, next] = await Promise.all([
+  const [leads, config] = await Promise.all([
     store.readAll('leads'),
-    store.readAll('salespersons'),
     getConfig(),
-    nextInLine(),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
+  // "Leads today" is counted on the Asia/Kolkata calendar day.
+  const kolkataDay = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  const todayKey = kolkataDay.format(new Date());
+  const leadsToday = leads.filter((l) => {
+    const d = new Date(l.createdAt);
+    return !isNaN(d) && kolkataDay.format(d) === todayKey;
+  }).length;
   const newestFirst = [...leads].reverse();
   res.json({
     ok: true,
     stats: {
       totalLeads: leads.length,
-      leadsToday: leads.filter((l) => String(l.createdAt || '').slice(0, 10) === today).length,
-      salespersons: people.filter((p) => p.active).length,
-      totalSalespersons: people.length,
-      nextInLine: next ? next.name : null,
-      nextInLineId: next ? next.id : null,
+      leadsToday,
       telegramSent: leads.filter((l) => l.telegramStatus === 'sent').length,
     },
     recentLeads: newestFirst.slice(0, 8),
-    salespersons: people,
     config,
   });
 });
@@ -1236,54 +1117,6 @@ app.delete('/api/admin/leads/:id', requireAuth, async (req, res) => {
   const kept = leads.filter((l) => l.id !== req.params.id);
   if (kept.length === leads.length) return res.status(404).json({ ok: false, error: 'Lead not found.' });
   await store.writeAll('leads', kept);
-  return res.json({ ok: true });
-});
-
-function cleanPerson(body, existing, siteName) {
-  const str = (v, max) => String(v === undefined || v === null ? '' : v).trim().slice(0, max);
-  const person = existing || {
-    id: crypto.randomUUID(),
-    createdAt: new Date().toISOString(),
-  };
-  person.name = str(body.name, 80);
-  person.active = body.active === undefined ? (existing ? Boolean(person.active) : true) : Boolean(body.active);
-  person.whatsapp = str(body.whatsapp, 32);
-  person.telegramUsername = str(body.telegramUsername, 64).replace(/^@/, '');
-  person.telegramUserId = str(body.telegramUserId, 32).replace(/\D/g, '');
-  person.phone = str(body.phone, 32);
-  person.email = str(body.email, 120);
-  person.contactMethods = cleanContactMethods(body.contactMethods, person.name, siteName || DEFAULT_CONFIG.siteName);
-  return person;
-}
-
-app.post('/api/admin/salespersons', requireAuth, async (req, res) => {
-  const config = await getConfig();
-  const person = cleanPerson(req.body || {}, null, config.siteName);
-  if (person.name.length < 2) return res.status(400).json({ ok: false, error: 'Please enter the salesperson\u2019s name.' });
-  if (person.email && !EMAIL_RE.test(person.email)) return res.status(400).json({ ok: false, error: 'Please enter a valid email address, or leave it blank.' });
-  const people = await store.readAll('salespersons');
-  people.push(person);
-  await store.writeAll('salespersons', people);
-  return res.json({ ok: true, person });
-});
-
-app.patch('/api/admin/salespersons/:id', requireAuth, async (req, res) => {
-  const people = await store.readAll('salespersons');
-  const existing = people.find((p) => p.id === req.params.id);
-  if (!existing) return res.status(404).json({ ok: false, error: 'Salesperson not found.' });
-  const config = await getConfig();
-  const person = cleanPerson({ ...existing, ...(req.body || {}) }, existing, config.siteName);
-  if (person.name.length < 2) return res.status(400).json({ ok: false, error: 'Please enter the salesperson\u2019s name.' });
-  if (person.email && !EMAIL_RE.test(person.email)) return res.status(400).json({ ok: false, error: 'Please enter a valid email address, or leave it blank.' });
-  await store.writeAll('salespersons', people);
-  return res.json({ ok: true, person });
-});
-
-app.delete('/api/admin/salespersons/:id', requireAuth, async (req, res) => {
-  const people = await store.readAll('salespersons');
-  const kept = people.filter((p) => p.id !== req.params.id);
-  if (kept.length === people.length) return res.status(404).json({ ok: false, error: 'Salesperson not found.' });
-  await store.writeAll('salespersons', kept);
   return res.json({ ok: true });
 });
 

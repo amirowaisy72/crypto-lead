@@ -10,7 +10,6 @@
     <nav class="admin-nav">
       <button class="admin-tab active" data-tab="dashboard">📊 Dashboard</button>
       <button class="admin-tab" data-tab="leads">🧾 Leads</button>
-      <button class="admin-tab" data-tab="people">👥 Sales Persons</button>
       <button class="admin-tab" data-tab="config">⚙️ Configurations</button>
     </nav>
     <div class="admin-side-foot">
@@ -26,8 +25,6 @@
       <div class="stat-grid">
         <div class="stat-card"><span class="stat-num" id="statTotal">-</span><span class="stat-label">Total leads</span></div>
         <div class="stat-card"><span class="stat-num" id="statToday">-</span><span class="stat-label">Leads today</span></div>
-        <div class="stat-card"><span class="stat-num" id="statPeople">-</span><span class="stat-label">Active sales persons</span></div>
-        <div class="stat-card accent"><span class="stat-num" id="statNext">-</span><span class="stat-label">Next lead goes to</span></div>
       </div>
       <div class="panel">
         <div class="chart-panel-head">
@@ -60,66 +57,12 @@
         <div class="table-wrap">
           <table class="admin-table" id="leadsTable">
             <thead>
-              <tr><th></th><th>Time</th><th>Name</th><th>Phone</th><th>Email</th><th>City</th><th>Holdings</th><th>Assigned to</th><th>Telegram</th><th></th></tr>
+              <tr><th></th><th>Time</th><th>Name</th><th>Phone</th><th>Email</th><th>City</th><th>Holdings</th><th>Telegram</th><th></th></tr>
             </thead>
-            <tbody id="leadsBody"><tr><td colspan="10" class="muted">Loading…</td></tr></tbody>
+            <tbody id="leadsBody"><tr><td colspan="9" class="muted">Loading…</td></tr></tbody>
           </table>
         </div>
         <p class="muted small">Click a row's ▸ button to see full details, write a private note, or delete the lead.</p>
-      </div>
-    </section>
-
-    <!-- ========================== SALES PERSONS ========================== -->
-    <section class="admin-page" data-page="people">
-      <h1>Sales Persons</h1>
-      <div class="panel">
-        <h2 id="personFormTitle">Add a salesperson</h2>
-        <form id="personForm" class="admin-form">
-          <input type="hidden" id="p_id">
-          <div class="form-grid">
-            <div class="field"><label for="p_name">Full name *</label><input id="p_name" required placeholder="e.g. Rahul Sharma"></div>
-            <div class="field"><label for="p_tguser">Telegram username (with @, for mentions)</label><input id="p_tguser" placeholder="e.g. @rahulsharma"></div>
-          </div>
-          <label class="check-row edit-only" hidden><input type="checkbox" id="p_active" checked> Active (receives new leads in the round-robin)</label>
-          <div class="contact-methods edit-only" id="contactMethodsBox" hidden>
-            <h3 class="cm-title">Contact methods</h3>
-            <p class="muted small">These become the "contact right now" buttons a new lead sees after applying, in this order. Changes are saved when you click "Save changes" below.</p>
-            <div id="cmList"></div>
-            <p class="muted small" id="cmEmpty">No contact methods yet. Add the first one below.</p>
-            <button type="button" class="btn btn-ghost btn-sm" id="cmAddBtn">+ Add a new contact method</button>
-            <div class="cm-subform" id="cmSubform" hidden>
-              <div class="form-grid">
-                <div class="field"><label for="cm_type">Contact method</label>
-                  <select id="cm_type">
-                    <option value="whatsapp">WhatsApp</option>
-                    <option value="telegram">Telegram</option>
-                    <option value="phone">Phone</option>
-                    <option value="email">Email</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-                <div class="field"><label for="cm_label">Button name</label><input id="cm_label" maxlength="40" placeholder="Contact on WhatsApp"></div>
-                <div class="field"><label for="cm_value" id="cm_valueLabel">WhatsApp number</label><input id="cm_value" placeholder="98XXXXXXXX"></div>
-              </div>
-              <div class="btn-row">
-                <button type="button" class="btn btn-green btn-sm" id="cmSaveBtn">Add this method</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="cmCancelBtn">Cancel</button>
-              </div>
-            </div>
-          </div>
-          <p class="form-error" id="personError"></p>
-          <div class="btn-row">
-            <button type="submit" class="btn btn-green" id="personSaveBtn">Add salesperson</button>
-            <button type="button" class="btn btn-ghost" id="personCancelBtn" hidden>Cancel editing</button>
-          </div>
-          <p class="muted small" id="personHelpAdd">Contact methods like WhatsApp, phone and email can be added later. Open the salesperson with Edit and add as many as you like.</p>
-          <p class="muted small edit-only" id="personHelpEdit" hidden>Contact methods are optional. A salesperson can have all, some, or none. The methods saved here are exactly what a new lead sees as "contact right now" options after applying (only for the salesperson the lead is assigned to).</p>
-        </form>
-      </div>
-      <div class="panel">
-        <h2>Round-robin order</h2>
-        <p class="muted small">New leads are assigned in this order, one by one. Inactive salespersons are skipped. <b>Next</b> marks who gets the next lead.</p>
-        <div id="peopleList"><p class="muted">Loading…</p></div>
       </div>
     </section>
 
@@ -166,8 +109,7 @@
           <li><b>Create the bot &amp; get the token.</b> In Telegram, open <b>@BotFather</b>, send <code>/newbot</code>, choose a name and a username for your bot. BotFather replies with the <b>bot token</b> (looks like <code>123456789:AAE…</code>). Paste it in "Bot token" above.</li>
           <li><b>Add the bot to your group.</b> Open your leads group → Add members → add your new bot. If the bot cannot read messages, promote it to <b>admin</b> in the group (Group settings → Administrators), which also guarantees it can post.</li>
           <li><b>Get the group chat ID.</b> Send any message in the group (e.g. "hello"), then open this link in your browser, replacing <code>&lt;TOKEN&gt;</code> with your bot token:<br><code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code><br>Find <code>"chat":{"id":-100…}</code> in the result. That number (it usually starts with <code>-100</code>) is your group chat ID. Paste it above, turn on the toggle, and save.</li>
-          <li><b>Get each salesperson's Telegram user ID</b> (needed for @mentions in lead alerts). Ask the salesperson to open <b>@userinfobot</b> in Telegram and press Start, and it replies with their numeric ID. Save that number in their Sales Persons profile, along with their username.</li>
-          <li><b>Test it.</b> Submit a test application on the <a href="/apply" target="_blank" rel="noopener">Apply page</a>. The lead should appear in your group within seconds, mentioning the assigned salesperson.</li>
+          <li><b>Test it.</b> Submit a test application on the <a href="/apply" target="_blank" rel="noopener">Apply page</a>. The lead should appear in your group within seconds.</li>
         </ol>
         <p class="muted small">Keep the bot token secret. Anyone who has it can post as your bot. It is stored only in the site configuration and is never shown on any public page.</p>
       </div>
